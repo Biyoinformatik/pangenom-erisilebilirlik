@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "Bu çalışmayı kullanırsanız lütfen aşağıdaki gibi atıf yapın."
+title: "Referans genomla eğitilen kromatin modelleri pangenomu görebiliyor mu?"
+type: software
+authors:
+  - family-names: "Yıldız"
+    given-names: "Ada Günay"
+    affiliation: "Yıldız Teknik Üniversitesi, Moleküler Biyoloji ve Genetik"
+    alias: adagunay
+  - family-names: "Budak"
+    given-names: "Serdar Ulaş"
+    affiliation: "Yıldız Teknik Üniversitesi, Bilgisayar Mühendisliği"
+    alias: ulasbudak
+repository-code: "https://github.com/ulasbudak/pangenom-erisilebilirlik"
+url: "https://github.com/ulasbudak/pangenom-erisilebilirlik"
+abstract: >-
+  GRCh38 ile eğitilmiş ChromBPNet modelinin, HPRC sürüm 2 haplotip derlemelerindeki referans dışı
+  eklemelerde kromatin erişilebilirliği tahmini, aynı bireylerin Fiber-seq ölçümüyle karşılaştırılır.
+  Ara analiz (4 birey); ön kayıtlı bağlayıcı analiz 10 bireyle yapılacaktır.
+keywords:
+  - pangenom
+  - kromatin erişilebilirliği
+  - Fiber-seq
+  - ChromBPNet
+  - HPRC
+license: MIT
+version: "1.0.2"
+date-released: "2026-12-02"

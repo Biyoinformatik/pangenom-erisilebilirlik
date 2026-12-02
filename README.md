@@ -1,6 +1,6 @@
 # Referans genomla eğitilen kromatin modelleri pangenomu görebiliyor mu?
 
-**Ada Günay Yıldız** (Moleküler Biyoloji ve Genetik) · **Serdar Ulaş Budak** (Bilgisayar Mühendisliği) — Yıldız Teknik Üniversitesi
+**Ada Günay Yıldız** ([@adagunay](https://github.com/adagunay); Moleküler Biyoloji ve Genetik) · **Serdar Ulaş Budak** ([@ulasbudak](https://github.com/ulasbudak); Bilgisayar Mühendisliği) — Yıldız Teknik Üniversitesi
 
 Diziden kromatin erişilebilirliği tahmin eden derin öğrenme modelleri yalnızca referans genomla (GRCh38) eğitiliyor.
 Bu çalışma, böyle bir modeli (ChromBPNet, GM12878 ATAC-seq) İnsan Pangenomu Referans Konsorsiyumu'nun (HPRC sürüm 2)
