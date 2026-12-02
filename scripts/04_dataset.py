@@ -14,7 +14,7 @@ SEED = 20261202
 MIN_DEPTH = 10        # haplotipe ozgu Fiber-seq derinligi (fiber)
 OPEN_PCT = 25.0       # tepe noktasinda erisilebilir fiber yuzdesi >= -> acik
 OPEN_MIN_FIRE = 3     # tepe noktasinda en az FIRE fiber sayisi
-CLOSED_PCT = 5.0      # araligin her yerinde erisilebilir fiber yuzdesi <= -> kapali
+CLOSED_MAX_FIRE = 1   # araligin her yerinde en cok bu kadar FIRE fiberi -> kapali
 LOCUS_GAP = 100       # hg38 ekleme noktasi yakinligi (bp)
 LEN_RATIO = 0.8       # ayni lokus icin uzunluk orani
 NEG_PER_POS = 4       # paralog aramasina girecek negatif:pozitif orani
@@ -24,7 +24,7 @@ REFIN_POS_MAX, REFIN_NEG_MAX = 1500, 3000
 def state(d):
     ok = d.depth_est >= MIN_DEPTH
     op = ok & (d.pct_at_max >= OPEN_PCT) & (d.max_fire >= OPEN_MIN_FIRE)
-    cl = ok & (d.pct_at_max <= CLOSED_PCT)
+    cl = ok & (d.max_fire <= CLOSED_MAX_FIRE)
     return np.where(op, "open", np.where(cl, "closed", "unk"))
 
 
@@ -98,15 +98,19 @@ def main():
     rep["uid"] = "N_" + rep.locus
     casc["lokus_etiketli"] = len(rep)
     casc["lokus_sd_disi"] = int((rep.sd == 0).sum())
-    prim = rep[(rep.sd == 0) & (rep.nonref_frac > 0.5)]
-    casc["lokus_sd_disi_nonref_frac>0.5"] = len(prim)
-    casc["birincil_etiket"] = prim.label.value_counts().to_dict()
-    # paralog aramasi alt kumesi: tum pos + var; negatiflerden tohumlu rastgele NEG_PER_POS x pos
-    negs = prim[prim.label == "neg"]
-    k = min(len(negs), NEG_PER_POS * int((prim.label == "pos").sum()))
-    pick = set(negs.uid.iloc[rng.choice(len(negs), k, replace=False)]) | set(prim.uid[prim.label != "neg"])
-    rep["in_blast"] = rep.uid.isin(pick).astype(int)
-    casc["paralog_aramasi"] = rep[rep.in_blast == 1].label.value_counts().to_dict()
+    rep["set"] = np.where((rep.sd == 0) & (rep.nonref_frac > 0.5), "birincil",
+                  np.where((rep.sd == 0) & (rep.nonref_frac > 0.25), "genis", "disi"))
+    rep["in_blast"] = 0
+    for name in ("birincil", "genis"):
+        prim = rep[rep.set == name]
+        casc[f"{name}_lokus"] = len(prim)
+        casc[f"{name}_etiket"] = prim.label.value_counts().to_dict()
+        # paralog aramasi alt kumesi: tum pos + var; negatiflerden tohumlu rastgele NEG_PER_POS x pos
+        negs = prim[prim.label == "neg"]
+        k = min(len(negs), NEG_PER_POS * int((prim.label == "pos").sum()))
+        pick = set(negs.uid.iloc[rng.choice(len(negs), k, replace=False)]) | set(prim.uid[prim.label != "neg"])
+        rep.loc[rep.uid.isin(pick), "in_blast"] = 1
+    casc["paralog_aramasi"] = rep[rep.in_blast == 1].groupby("set").label.value_counts().unstack(fill_value=0).to_dict("index")
 
     # ---------------- referans ici kontrol (yalnizca test kromozomlari, uzunluk >= 1057) ----------------
     ri = obs[(obs.kind == "refin") & obs.hg38_chr.isin(TEST_CHROMS) & (obs.length >= HALF) & (obs.state != "unk")].copy()
@@ -120,7 +124,7 @@ def main():
     ri = pd.concat(parts).reset_index(drop=True)
     ri["uid"] = ["R_%05d" % i for i in range(len(ri))]
     ri["locus"] = ri.uid; ri["n_obs"] = 1; ri["n_open"] = (ri.label == "pos").astype(int)
-    ri["n_closed"] = (ri.label == "neg").astype(int); ri["in_blast"] = 0
+    ri["n_closed"] = (ri.label == "neg").astype(int); ri["in_blast"] = 0; ri["set"] = "refin"
     casc["refin_secilen"] = ri.label.value_counts().to_dict()
 
     units = pd.concat([rep[rep.in_blast == 1], ri], ignore_index=True)
@@ -147,7 +151,7 @@ def main():
     rel["acik_oran_nonref"] = float((k.state == "open").mean())
     ro = obs[(obs.kind == "refin") & (obs.state != "unk")]
     rel["acik_oran_refin"] = float((ro.state == "open").mean())
-    rel["esikler"] = dict(MIN_DEPTH=MIN_DEPTH, OPEN_PCT=OPEN_PCT, OPEN_MIN_FIRE=OPEN_MIN_FIRE, CLOSED_PCT=CLOSED_PCT)
+    rel["esikler"] = dict(MIN_DEPTH=MIN_DEPTH, OPEN_PCT=OPEN_PCT, OPEN_MIN_FIRE=OPEN_MIN_FIRE, CLOSED_MAX_FIRE=CLOSED_MAX_FIRE)
     json.dump(casc, open("results/filter_cascade.json", "w"), indent=1, ensure_ascii=False)
     json.dump(rel, open("results/label_reliability.json", "w"), indent=1, ensure_ascii=False)
     print(json.dumps(casc, indent=1, ensure_ascii=False)); print(json.dumps(rel, indent=1, ensure_ascii=False))
