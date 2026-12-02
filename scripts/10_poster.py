@@ -163,9 +163,10 @@ def main():
 
     html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Afiş — pangenom erişilebilirlik</title>
 <style>
-@page {{ size: 1189mm 841mm; margin: 0; }}
+@page {{ size: 841mm 594mm; margin: 0; }}
+html {{ zoom: 0.707; }}  /* tasarim A0 olcusunde; A1 icin dogrusal 1/sqrt(2) olcek */
 * {{ box-sizing: border-box; }}
-body {{ margin: 0; width: 1189mm; height: 841mm; font-family: "Segoe UI", Arial, sans-serif; color: #191919; background: #fff;
+body {{ margin: 0; width: 1189mm; height: 838mm; font-family: "Segoe UI", Arial, sans-serif; color: #191919; background: #fff;
        font-size: 8.9mm; line-height: 1.38; position: relative; overflow: hidden; }}
 header {{ background: #0e3d7e; color: #fff; padding: 12mm 24mm 10mm; display: flex; align-items: center; gap: 16mm; }}
 header .txt {{ flex: 1; }}
