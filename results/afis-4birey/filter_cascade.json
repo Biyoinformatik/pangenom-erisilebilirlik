@@ -1,0 +1,50 @@
+{
+ "bireyler": [
+  "HG01123",
+  "HG01258",
+  "HG01358",
+  "HG01361"
+ ],
+ "nonref_gozlem": 56477,
+ "nonref_lokus": 17890,
+ "lokus_etiket": {
+  "neg": 12229,
+  "unk": 5178,
+  "pos": 325,
+  "var": 158
+ },
+ "lokus_etiketli": 12712,
+ "lokus_sd_disi": 10059,
+ "birincil_lokus": 2156,
+ "birincil_etiket": {
+  "neg": 1985,
+  "pos": 120,
+  "var": 51
+ },
+ "genis_lokus": 2095,
+ "genis_etiket": {
+  "neg": 2019,
+  "pos": 44,
+  "var": 32
+ },
+ "paralog_aramasi": {
+  "birincil": {
+   "neg": 480,
+   "pos": 120,
+   "var": 51
+  },
+  "genis": {
+   "neg": 176,
+   "pos": 44,
+   "var": 32
+  }
+ },
+ "refin_test_krom": {
+  "neg": 5523,
+  "pos": 795
+ },
+ "refin_secilen": {
+  "neg": 3000,
+  "pos": 795
+ }
+}

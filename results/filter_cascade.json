@@ -1,48 +1,50 @@
 {
  "bireyler": [
   "HG01123",
-  "HG01358"
+  "HG01258",
+  "HG01358",
+  "HG01361"
  ],
- "nonref_gozlem": 28178,
- "nonref_lokus": 12420,
+ "nonref_gozlem": 56477,
+ "nonref_lokus": 17890,
  "lokus_etiket": {
-  "neg": 8336,
-  "unk": 3817,
-  "pos": 211,
-  "var": 56
+  "neg": 12229,
+  "unk": 5178,
+  "pos": 325,
+  "var": 158
  },
- "lokus_etiketli": 8603,
- "lokus_sd_disi": 6881,
- "birincil_lokus": 1407,
+ "lokus_etiketli": 12712,
+ "lokus_sd_disi": 10059,
+ "birincil_lokus": 2156,
  "birincil_etiket": {
-  "neg": 1306,
-  "pos": 80,
-  "var": 21
+  "neg": 1985,
+  "pos": 120,
+  "var": 51
  },
- "genis_lokus": 1431,
+ "genis_lokus": 2095,
  "genis_etiket": {
-  "neg": 1392,
-  "pos": 27,
-  "var": 12
+  "neg": 2019,
+  "pos": 44,
+  "var": 32
  },
  "paralog_aramasi": {
   "birincil": {
-   "neg": 320,
-   "pos": 80,
-   "var": 21
+   "neg": 480,
+   "pos": 120,
+   "var": 51
   },
   "genis": {
-   "neg": 108,
-   "pos": 27,
-   "var": 12
+   "neg": 176,
+   "pos": 44,
+   "var": 32
   }
  },
  "refin_test_krom": {
-  "neg": 2779,
-  "pos": 346
+  "neg": 5523,
+  "pos": 795
  },
  "refin_secilen": {
-  "neg": 2779,
-  "pos": 346
+  "neg": 3000,
+  "pos": 795
  }
 }

@@ -284,7 +284,7 @@ def figures(M, P, C, d):
         if r["n"]:
             ax[0].bar(i, r["T"], width=0.4, color=COL[m])
             ax[0].plot([i, i], r["wilson"], color=INK, lw=1.5)
-            ax[0].text(i, 1.12, (f"T = {r['T']:.2f}" + "\n" + f"{r['k']}/{r['n']} · p = {r['p']:.3f}").replace(".", ","), ha="center", va="bottom", fontsize=13)
+            ax[0].text(i, 1.12, (f"T = {r['T']:.2f}" + "\n" + f"{r['k']}/{r['n']} · " + ("p < 0.001" if r['p'] < 0.001 else f"p = {r['p']:.3f}")).replace(".", ","), ha="center", va="bottom", fontsize=13)
     ax[0].axhline(0.5, color=INK2, lw=1, ls="--"); ax[0].text(-0.68, 0.51, "0,5", fontsize=13, color=INK2, ha="left")
     ax[0].axhline(1.0, color=INK2, lw=1, ls=":"); ax[0].text(-0.68, 1.01, "paralog-kopyala", fontsize=13, color=INK2, ha="left")
     ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.45); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)

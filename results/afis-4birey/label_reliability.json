@@ -1,0 +1,25 @@
+{
+ "bireyici_hap1_hap2": {
+  "n": 5173,
+  "uyum": 0.9897544944906244,
+  "kappa": 0.748257019896554
+ },
+ "bireylerarasi": {
+  "n": 5524,
+  "uyum": 0.9826212889210717,
+  "kappa": 0.5976742209975603
+ },
+ "gozlem_durum": {
+  "closed": 35230,
+  "unk": 20526,
+  "open": 721
+ },
+ "acik_oran_nonref": 0.02005507496314428,
+ "acik_oran_refin": 0.04188806097315384,
+ "esikler": {
+  "MIN_DEPTH": 10,
+  "OPEN_PCT": 25.0,
+  "OPEN_MIN_FIRE": 3,
+  "CLOSED_MAX_FIRE": 1
+ }
+}

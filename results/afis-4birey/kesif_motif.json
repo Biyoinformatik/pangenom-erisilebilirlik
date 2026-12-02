@@ -1,0 +1,215 @@
+{
+ "jaspar": {
+  "SPI1 (PU.1)": "MA0080.7",
+  "IRF4": "MA1419.2",
+  "IRF8": "MA0652.2",
+  "RELA (NF-kB)": "MA0107.1",
+  "NFKB1": "MA0105.4",
+  "EBF1": "MA0154.5",
+  "RUNX3": "MA0684.3",
+  "BATF (AP-1)": "MA1634.2",
+  "POU2F2 (OCT2)": "MA0507.3",
+  "CTCF": "MA0139.2",
+  "ETS1": "MA0098.4",
+  "SP1": "MA0079.5",
+  "NRF1": "MA0506.3",
+  "YY1": "MA0095.4"
+ },
+ "esik_p": "1e-4 (ampirik, 2 Mb rastgele GRCh38)",
+ "auroc": {
+  "R": {
+   "lcl_motif": 0.5822303983228512,
+   "tum_motif": 0.7301968553459119,
+   "chrombpnet": 0.9308570230607965
+  },
+  "A": {
+   "lcl_motif": 0.6027597903176072,
+   "tum_motif": 0.7003160653715695,
+   "chrombpnet": 0.7327320382362011
+  },
+  "B": {
+   "lcl_motif": 0.5682397959183674,
+   "tum_motif": 0.7002551020408162,
+   "chrombpnet": 0.5816326530612245
+  },
+  "C": {
+   "lcl_motif": 0.5381355932203389,
+   "tum_motif": 0.6619331195602383,
+   "chrombpnet": 0.6769354099862575
+  }
+ },
+ "h2_motif": {
+  "referans disi | SPI1 (PU.1)": {
+   "yakalama_motif_var": "8/8",
+   "yakalama_motif_yok": "64/112",
+   "p": 0.02100256871348892,
+   "q": 0.049642435140973815
+  },
+  "referans disi | IRF4": {
+   "yakalama_motif_var": "12/15",
+   "yakalama_motif_yok": "60/105",
+   "p": 0.15699737652882723,
+   "q": 0.22677398831941709
+  },
+  "referans disi | IRF8": {
+   "yakalama_motif_var": "7/9",
+   "yakalama_motif_yok": "65/111",
+   "p": 0.3127413256752556,
+   "q": 0.3535336725024628
+  },
+  "referans disi | NFKB1": {
+   "yakalama_motif_var": "11/12",
+   "yakalama_motif_yok": "61/108",
+   "p": 0.0264510986291961,
+   "q": 0.05731071369659155
+  },
+  "referans disi | EBF1": {
+   "yakalama_motif_var": "15/17",
+   "yakalama_motif_yok": "57/103",
+   "p": 0.014319307014806989,
+   "q": 0.03723019823849817
+  },
+  "referans disi | BATF (AP-1)": {
+   "yakalama_motif_var": "13/14",
+   "yakalama_motif_yok": "59/106",
+   "p": 0.007831340658743158,
+   "q": 0.02484813518454561
+  },
+  "referans disi | CTCF": {
+   "yakalama_motif_var": "31/34",
+   "yakalama_motif_yok": "41/86",
+   "p": 7.68491892000893e-06,
+   "q": 4.995197298005804e-05
+  },
+  "referans disi | ETS1": {
+   "yakalama_motif_var": "10/11",
+   "yakalama_motif_yok": "62/109",
+   "p": 0.04828693287067422,
+   "q": 0.07846626591484561
+  },
+  "referans disi | SP1": {
+   "yakalama_motif_var": "19/24",
+   "yakalama_motif_yok": "53/96",
+   "p": 0.03730093474551449,
+   "q": 0.07282472477798721
+  },
+  "referans disi | NRF1": {
+   "yakalama_motif_var": "18/20",
+   "yakalama_motif_yok": "54/100",
+   "p": 0.002395897853153281,
+   "q": 0.008899049168855044
+  },
+  "referans disi | lcl_motif": {
+   "yakalama_motif_var": "48/53",
+   "yakalama_motif_yok": "24/67",
+   "p": 5.241523009848894e-10,
+   "q": 6.813979912803562e-09
+  },
+  "referans ici | SPI1 (PU.1)": {
+   "yakalama_motif_var": "108/122",
+   "yakalama_motif_yok": "546/673",
+   "p": 0.053145596222497524,
+   "q": 0.08128150010499621
+  },
+  "referans ici | IRF4": {
+   "yakalama_motif_var": "94/105",
+   "yakalama_motif_yok": "560/690",
+   "p": 0.039213313341993114,
+   "q": 0.07282472477798721
+  },
+  "referans ici | IRF8": {
+   "yakalama_motif_var": "99/111",
+   "yakalama_motif_yok": "555/684",
+   "p": 0.04389384545126919,
+   "q": 0.0760826654488666
+  },
+  "referans ici | RELA (NF-kB)": {
+   "yakalama_motif_var": "96/105",
+   "yakalama_motif_yok": "558/690",
+   "p": 0.008601277563881172,
+   "q": 0.02484813518454561
+  },
+  "referans ici | NFKB1": {
+   "yakalama_motif_var": "66/75",
+   "yakalama_motif_yok": "588/720",
+   "p": 0.2045805306899641,
+   "q": 0.2799523051546877
+  },
+  "referans ici | EBF1": {
+   "yakalama_motif_var": "110/128",
+   "yakalama_motif_yok": "544/667",
+   "p": 0.257651654228958,
+   "q": 0.31899728618823375
+  },
+  "referans ici | RUNX3": {
+   "yakalama_motif_var": "74/85",
+   "yakalama_motif_yok": "580/710",
+   "p": 0.2919582324524533,
+   "q": 0.34504154744380844
+  },
+  "referans ici | BATF (AP-1)": {
+   "yakalama_motif_var": "116/141",
+   "yakalama_motif_yok": "538/654",
+   "p": 1.0,
+   "q": 1.0
+  },
+  "referans ici | POU2F2 (OCT2)": {
+   "yakalama_motif_var": "37/49",
+   "yakalama_motif_yok": "617/746",
+   "p": 0.24417334787404993,
+   "q": 0.3174253522362649
+  },
+  "referans ici | CTCF": {
+   "yakalama_motif_var": "253/309",
+   "yakalama_motif_yok": "401/486",
+   "p": 0.8491298529492872,
+   "q": 0.9198906740283945
+  },
+  "referans ici | ETS1": {
+   "yakalama_motif_var": "135/146",
+   "yakalama_motif_yok": "519/649",
+   "p": 0.00017681375132183588,
+   "q": 0.0009194315068735467
+  },
+  "referans ici | SP1": {
+   "yakalama_motif_var": "182/195",
+   "yakalama_motif_yok": "472/600",
+   "p": 8.308925182358698e-07,
+   "q": 7.201068491377538e-06
+  },
+  "referans ici | NRF1": {
+   "yakalama_motif_var": "175/180",
+   "yakalama_motif_yok": "479/615",
+   "p": 1.4615308664697515e-11,
+   "q": 3.799980252821354e-10
+  },
+  "referans ici | YY1": {
+   "yakalama_motif_var": "59/72",
+   "yakalama_motif_yok": "595/723",
+   "p": 1.0,
+   "q": 1.0
+  },
+  "referans ici | lcl_motif": {
+   "yakalama_motif_var": "462/542",
+   "yakalama_motif_yok": "192/253",
+   "p": 0.0019167885407124277,
+   "q": 0.00830608367642052
+  }
+ },
+ "referans_disi_acik_lcl_motif_orani": {
+  "k": 53,
+  "n": 120
+ },
+ "referans_disi_kapali_lcl_motif_orani": {
+  "k": 142,
+  "n": 480
+ },
+ "referans_ici_acik_lcl_motif_orani": {
+  "k": 542,
+  "n": 795
+ },
+ "referans_ici_kapali_lcl_motif_orani": {
+  "k": 1692,
+  "n": 3000
+ }
+}
