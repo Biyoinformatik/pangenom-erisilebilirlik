@@ -31,6 +31,27 @@ def expected_size(url):
 
 
 def fetch(url, dest):
+    """Kilitli indirme: ayni dosyaya iki surec ayni anda yazamaz (on-indirme ile surucu cakismasin)."""
+    lock = dest + ".lock"
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            newest = max(os.path.getmtime(p) for p in (lock, dest) if os.path.exists(p)) if os.path.exists(lock) else 0
+            if time.time() - newest > 600:          # 10 dk'dir yazilmiyor: eski kilit
+                try: os.remove(lock)
+                except OSError: pass
+            else:
+                time.sleep(15)
+    try:
+        return _fetch(url, dest)
+    finally:
+        try: os.remove(lock)
+        except OSError: pass
+
+
+def _fetch(url, dest):
     want = expected_size(url)
     size = lambda: os.path.getsize(dest) if os.path.exists(dest) else -1
     if os.path.exists(dest + ".ok") and want in (None, size()):
