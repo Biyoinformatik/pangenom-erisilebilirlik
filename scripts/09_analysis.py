@@ -17,6 +17,7 @@ MODELS = {"chrombpnet": "ChromBPNet", "kmer": "6-mer LR"}
 COL = {"chrombpnet": "#257de0", "kmer": "#f47230"}
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 STRATA = ["R", "A", "B", "C"]
+SHORT = {"R": "Ref. içi", "A": "A: <%80", "B": "B: %80–95", "C": "C: >%95"}
 SNAME = {"R": "Referans içi\n(kontrol)", "A": "A: eşleşme yok\nya da <%80", "B": "B: %80–95", "C": "C: >%95"}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15, "axes.edgecolor": AXIS, "axes.labelcolor": INK2,
                      "xtick.color": INK2, "ytick.color": INK2, "text.color": INK, "axes.spines.top": False,
@@ -268,7 +269,7 @@ def figures(M, P, C, d):
                 if not np.isnan(y):
                     ax[j].text(x + (0.07 if i else -0.07), y, f"{y:.2f}".replace(".", ","), ha="left" if i else "right", va="center", fontsize=13, color=INK)
         ax[j].set_xticks(range(len(STRATA)))
-        ax[j].set_xticklabels([f"{SNAME[s]}\nn = {perf[s]['n_pos']} / {perf[s]['n_neg']}" for s in STRATA], fontsize=13)
+        ax[j].set_xticklabels([SHORT[s] + "\n" + f"{perf[s]['n_pos']} / {perf[s]['n_neg']}" for s in STRATA], fontsize=13)
         ax[j].axhline(0.5 if met == "auroc" else 0, color=AXIS, lw=1, ls="--"); ax[j].set_ylabel(lab); ax[j].grid(axis="x", visible=False)
         ax[j].set_title(lab); ax[j].set_xlim(-0.6, len(STRATA) - 0.4)
     ax[0].legend(frameon=False, loc="lower left")
@@ -283,10 +284,10 @@ def figures(M, P, C, d):
         if r["n"]:
             ax[0].bar(i, r["T"], width=0.4, color=COL[m])
             ax[0].plot([i, i], r["wilson"], color=INK, lw=1.5)
-            ax[0].text(i, 1.06, (f"T = {r['T']:.2f}  ({r['k']}/{r['n']})\np = {r['p']:.3f}").replace(".", ","), ha="center", va="bottom", fontsize=14)
+            ax[0].text(i, 1.12, (f"T = {r['T']:.2f}" + "\n" + f"{r['k']}/{r['n']} · p = {r['p']:.3f}").replace(".", ","), ha="center", va="bottom", fontsize=13)
     ax[0].axhline(0.5, color=INK2, lw=1, ls="--"); ax[0].text(-0.68, 0.51, "0,5", fontsize=13, color=INK2, ha="left")
     ax[0].axhline(1.0, color=INK2, lw=1, ls=":"); ax[0].text(-0.68, 1.01, "paralog-kopyala", fontsize=13, color=INK2, ha="left")
-    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.3); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)
+    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.45); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)
     ax[0].set_ylabel("Paraloğun etiketini izleme oranı (T)"); ax[0].set_title("Uyuşmayan çiftler (>%95 özdeş)"); ax[0].grid(axis="x", visible=False)
     cc = C[C.par_chrombpnet.notna()]
     groups = [("Eleman açık, paralog kapalı", (cc.y == 1) & (cc.par_atac == 0), "#f47230", "o"),

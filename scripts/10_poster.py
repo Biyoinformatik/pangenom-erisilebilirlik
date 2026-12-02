@@ -70,6 +70,45 @@ def main():
     sens_txt = (f"Duyarlılık (birincil + genişletilmiş küme): ChromBPNet AUROC A/B/C = {tr(sg['A']['chrombpnet'])} / "
                 f"{tr(sg['B']['chrombpnet'])} / {tr(sg['C']['chrombpnet'])}; H1b T = {tr(sg['H1b_chrombpnet']['T'])} "
                 f"({sg['H1b_chrombpnet']['k']}/{sg['H1b_chrombpnet']['n']}).")
+    # --- kesifsel motif blogu
+    mot_html = ""
+    if os.path.exists("results/kesif_motif.json"):
+        K = json.load(open("results/kesif_motif.json", encoding="utf-8"))
+        hm = K["h2_motif"].get("referans disi | lcl_motif")
+        hr = K["h2_motif"].get("referans ici | lcl_motif")
+        a, b = K["referans_disi_acik_lcl_motif_orani"], K["referans_ici_acik_lcl_motif_orani"]
+        parts = [f"Açık elemanların LCL'ye özgü TF motifi (PU.1, IRF4/8, NF-κB, EBF1, RUNX3, AP-1, OCT2) taşıma oranı: "
+                 f"referans dışı {a['k']}/{a['n']} (%{tr(100 * a['k'] / max(a['n'], 1), 0)}), referans içi {b['k']}/{b['n']} (%{tr(100 * b['k'] / max(b['n'], 1), 0)})."]
+        if hm:
+            parts.append(f"Referans dışı açık elemanlarda ChromBPNet motif taşıyanların {hm['yakalama_motif_var']}'ini, "
+                         f"taşımayanların {hm['yakalama_motif_yok']}'ini yakalıyor (Fisher q = {('%.1e' % hm['q']).replace('.', ',')}).")
+        if hr:
+            parts.append(f"Referans içinde: {hr['yakalama_motif_var']} ve {hr['yakalama_motif_yok']}.")
+        mot_html = ('<section><h2>Keşifsel: motifler <span class="tag">ön kayıtta yok</span></h2><p>' + " ".join(parts) +
+                    '</p><p class="small">JASPAR 2024 matrisleri, merkezî 1 kb, ampirik p ≈ 10⁻⁴ eşiği. Hipotez üretmek içindir.</p></section>')
+
+    # --- cikarimlar (sayilardan kurala bagli uretilir)
+    take = []
+    worse = [s for s in ("A", "B", "C") if P[s]["chrombpnet"].get("d_auroc_karar") == "fark var" and P[s]["chrombpnet"]["d_auroc"] < 0]
+    if worse:
+        take.append(f"<b>Model referans dışında daha zayıf.</b> ChromBPNet referans içi kontrolde AUROC {tr(P['R']['chrombpnet']['auroc'])}; "
+                    f"referans dışı katmanlarda {' / '.join(tr(P[s]['chrombpnet']['auroc']) for s in ('A', 'B', 'C'))} (A / B / C). "
+                    f"Fark aralığı sıfırı dışlayan katmanlar: {', '.join(worse)}.")
+    else:
+        take.append("<b>Referans dışı katmanlarda referans içine göre güvenilir bir düşüş gösterilemedi</b> (fark aralıkları sıfırı kapsıyor).")
+    if "or_per_10pct" in reg:
+        if reg["ci"][1] < 1:
+            take.append(f"<b>Beklenenin tersi:</b> paraloğa benzerlik arttıkça doğru tahmin olasılığı düşüyor (OR = {tr(reg['or_per_10pct'])} / %10). "
+                        "Model, referansta hiç benzeri olmayan dizilerde, çok benzeri olanlardan daha iyi.")
+        elif reg["ci"][0] > 1:
+            take.append(f"<b>H1 ile uyumlu:</b> paraloğa benzerlik arttıkça doğru tahmin olasılığı artıyor (OR = {tr(reg['or_per_10pct'])} / %10).")
+        else:
+            take.append(f"<b>Benzerliğin düzeltilmiş etkisi belirsiz</b> (OR = {tr(reg['or_per_10pct'])} / %10; aralık 1'i kapsıyor).")
+    take.append(f"<b>Ezber testi:</b> {hc['sonuc']} (T = {tr(hc['T'])}, {hc['k']}/{hc['n']}). Eleman ve paralog skorları neredeyse aynı "
+                f"(r = {tr(hc['eleman_paralog_skor_r'])}): model çok benzer iki kopyayı diziden ayırt edemiyor; açık/kapalı farkını belirleyen bilgi "
+                "2 kb'lik pencerenin dışında (kromatin bağlamı, metilasyon) olabilir.")
+    take_html = "".join(f"<li>{t}</li>" for t in take)
+
     bi, ba = R["bireyici_hap1_hap2"], R["bireylerarasi"]
     rel_txt = f"Aynı bireyin iki haplotipi arasında etiket uyumu %{tr(bi['uyum'] * 100, 1)} (κ = {tr(bi['kappa'])}, n = {n(bi['n'])})"
     if ba["n"]:
@@ -96,6 +135,7 @@ p {{ margin: 0 0 3.5mm; }} ul, ol {{ margin: 0 0 3.5mm; padding-left: 8mm; }} li
 .key {{ background: #fff6e0; border-left: 2mm solid #f2a600; padding: 5mm 6mm; border-radius: 1.5mm; }}
 .fig img {{ width: 100%; display: block; }}
 .fig .cap {{ font-size: 7.4mm; color: #444; margin-top: 2mm; }}
+.tag {{ font-size: 6.5mm; background: #e7e7e7; color: #444; padding: 0.8mm 3mm; border-radius: 1.5mm; font-weight: 400; vertical-align: middle; }}
 .missing {{ border: 0.6mm dashed #c2c2c2; color: #666; padding: 16mm; text-align: center; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 7.2mm; }}
 th, td {{ border-bottom: 0.3mm solid #e0e0e0; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }}
@@ -147,6 +187,11 @@ referans genomda eğitiliyor.</p>
 AlphaGenome, motif ve m6A analizleri yok).</p>
 <p class="small">Kurulum kontrolü (yalnızca GRCh38): ENCODE peak'leri vs GC eşleşmeli arka plan, test kromozomları —
 ChromBPNet AUROC {tr(S["chrombpnet_auroc"])}, 6-mer {tr(S["kmer_auroc"])}.</p></section>
+
+<section><h2>KÄ±sa sÃ¶zlÃ¼k</h2>
+<p class="small"><b>Fiber-seq / FIRE:</b> tek DNA molekÃ¼lÃ¼nde aÃ§Ä±k kromatini iÅaretleyen uzun okuma deneyi ve onun aÃ§Ä±k bÃ¶lge Ã§aÄÄ±rÄ±cÄ±sÄ±. <b>Haplotip:</b> anneden ya da babadan gelen kromozom kopyasÄ±.
+<b>Paralog:</b> genomun baÅka yerindeki benzer kopya. <b>AUROC:</b> modelin aÃ§Ä±k elemanÄ± kapalÄ±dan yÃ¼ksek puanlama olasÄ±lÄ±ÄÄ± (0,5 = rastgele, 1 = kusursuz).
+<b>Segmental duplikasyon (SD):</b> genomda bÃ¼yÃ¼k, neredeyse aynÄ± tekrar bloklarÄ±; Ã¶lÃ§Ã¼m gÃ¼rÃ¼ltÃ¼lÃ¼ olduÄu iÃ§in dÄ±ÅlanmÄ±ÅtÄ±r.</p></section>
 </div>
 
 <div>
@@ -159,6 +204,7 @@ ChromBPNet AUROC {tr(S["chrombpnet_auroc"])}, 6-mer {tr(S["kmer_auroc"])}.</p></
 
 <section><h2>Kör noktalar (H2)</h2><p>{h2_txt or "TE sınıfı analizi için yeterli n yok."}</p>
 <p class="small">{sens_txt} Değişken (bir bireyde açık, diğerinde kapalı) lokus: {M["degisken"]["n"]}; birincil analize girmedi.</p></section>
+{mot_html}
 </div>
 
 <div>
@@ -172,12 +218,24 @@ Sağ: C katmanındaki her çift için eleman ve paralog dizisinin skoru; kesikli
 <section class="fig"><h2>(d) Örnek lokus</h2>{img("results/fig_d.png")}
 <div class="cap">Referansta olmayan bir eklemenin içinde, haplotip koordinatında Fiber-seq erişilebilirliği ve RepeatMasker anotasyonu.</div></section>
 
+<section><h2>Ne öğrendik?</h2><div class="key"><ol style="margin:0">{take_html}</ol></div></section>
+
 <section><h2>Sınırlar</h2>
 <ul class="small">
 <li>Model GM12878 ATAC-seq ile eğitildi; etiketler başka bireylerin Fiber-seq ölçümü. Referans içi kontrol bu farkın tabanını verir.</li>
 <li>&gt;%95 özdeş kopyalarda kısa okuma ATAC haritalanabilirliği düşük: "kapalı paralog" kısmen ölçülememe olabilir.</li>
 <li>Dizi neredeyse aynıysa yalnızca diziye bakan model iki kopyayı ayıramaz; "paraloğu izlemek" tek başına ezber kanıtı değildir.</li>
 <li>{nb} birey; güven aralıkları geniş. Danışman onayı ve dış gözden geçirme yok.</li>
+</ul></section>
+
+<section><h2>Özgünlük ve sıradaki adımlar</h2>
+<p class="small">2 Aralık 2026 taramasında (bioRxiv / Europe PMC, sabit sorgu listesi) gerçek referans dışı pangenom eklemelerinde
+dizi→erişilebilirlik modelini ölçümle karşılaştıran bir çalışma bulunmadı; en yakınlar FiberTron (pangenom değerlendirmesi yok),
+hashFrag v2 (yalnızca referans içi ezber) ve Zhang ve ark. 2026 (400 ekleme, RNA çıktısı, ölçüm yok).</p>
+<ul class="small">
+<li>10 bireye, sonra 38 bireyin tamamına genişletme; B ve C katmanlarında yeterli n.</li>
+<li>Paralog etiketini Fiber-seq'ten almak (ATAC haritalanabilirlik sorununu kaldırır).</li>
+<li>AlphaGenome ve gkm-SVM; DeepSHAP ile kaçırılan elemanlarda motif çözümlemesi; KZFP kaçışı (H3).</li>
 </ul></section>
 </div>
 </main>
