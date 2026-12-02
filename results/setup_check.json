@@ -1,0 +1,18 @@
+{
+ "n_test_pos": 2000,
+ "n_test_neg": 2000,
+ "n_train": 29996,
+ "chrombpnet_auroc": 0.870562125,
+ "kmer_auroc": 0.7557935,
+ "chrombpnet_spearman_signal": 0.23959281899875934,
+ "kmer_spearman_signal": 0.10439691424716323,
+ "fwd_rc_pearson": 0.9368178786809593,
+ "sec_per_1000_windows": 68.7,
+ "test_chroms": [
+  "chr1",
+  "chr3",
+  "chr6"
+ ],
+ "peaks": "ENCFF748UZH",
+ "seed": 20261202
+}
