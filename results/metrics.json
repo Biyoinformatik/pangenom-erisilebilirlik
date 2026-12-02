@@ -1,0 +1,509 @@
+{
+ "n_units_scored": 3546,
+ "thresholds": {
+  "chrombpnet": 6.122355,
+  "kmer": 0.2604983360142451
+ },
+ "stratum_table": {
+  "R": {
+   "neg": 2779,
+   "pos": 346,
+   "var": 0
+  },
+  "A": {
+   "neg": 141,
+   "pos": 50,
+   "var": 13
+  },
+  "B": {
+   "neg": 46,
+   "pos": 9,
+   "var": 6
+  },
+  "C": {
+   "neg": 133,
+   "pos": 21,
+   "var": 2
+  }
+ },
+ "performance": {
+  "R": {
+   "n_pos": 346,
+   "n_neg": 2779,
+   "yetersiz_n": false,
+   "chrombpnet": {
+    "auroc": 0.9331235296931777,
+    "auroc_ci": [
+     0.9166521209655224,
+     0.9467728547142118
+    ],
+    "nauprc": 0.8019050111960202,
+    "nauprc_ci": [
+     0.7646487638585853,
+     0.83357933210742
+    ],
+    "acc": 0.8896,
+    "recall": 0.8410404624277457,
+    "specificity": 0.8956459157970493
+   },
+   "kmer": {
+    "auroc": 0.7465362639282647,
+    "auroc_ci": [
+     0.7178822737066783,
+     0.7735603653779249
+    ],
+    "nauprc": 0.36445356494108433,
+    "nauprc_ci": [
+     0.31081314586295133,
+     0.423419156545741
+    ],
+    "acc": 0.71488,
+    "recall": 0.6416184971098265,
+    "specificity": 0.7240014393666787
+   }
+  },
+  "A": {
+   "n_pos": 50,
+   "n_neg": 141,
+   "yetersiz_n": false,
+   "chrombpnet": {
+    "auroc": 0.8241134751773049,
+    "auroc_ci": [
+     0.7496395975997123,
+     0.8854662152630837
+    ],
+    "nauprc": 0.34925452263321755,
+    "nauprc_ci": [
+     0.22794034926110276,
+     0.5458091960844255
+    ],
+    "acc": 0.806282722513089,
+    "recall": 0.74,
+    "specificity": 0.8297872340425532,
+    "d_auroc": -0.10969710997427094,
+    "d_auroc_ci": [
+     -0.18334769011464883,
+     -0.04572552674412022
+    ],
+    "d_auroc_karar": "fark var",
+    "d_nauprc": -0.4296791675326324,
+    "d_nauprc_ci": [
+     -0.5753388687024543,
+     -0.24816013552071592
+    ],
+    "d_nauprc_karar": "fark var"
+   },
+   "kmer": {
+    "auroc": 0.6812765957446809,
+    "auroc_ci": [
+     0.5976122602445408,
+     0.7585909895558618
+    ],
+    "nauprc": 0.13646998980534675,
+    "nauprc_ci": [
+     0.06556196278745832,
+     0.27071495943613216
+    ],
+    "acc": 0.6963350785340314,
+    "recall": 0.54,
+    "specificity": 0.75177304964539,
+    "d_auroc": -0.06749300416308293,
+    "d_auroc_ci": [
+     -0.1525259937466335,
+     0.01573594003443794
+    ],
+    "d_auroc_karar": "belirsiz",
+    "d_nauprc": -0.2119229492592683,
+    "d_nauprc_ci": [
+     -0.3130181017744693,
+     -0.08084656736476532
+    ],
+    "d_nauprc_karar": "fark var"
+   },
+   "spearman_models": 0.4209320749517773
+  },
+  "B": {
+   "n_pos": 9,
+   "n_neg": 46,
+   "yetersiz_n": true,
+   "chrombpnet": {
+    "auroc": 0.4879227053140096,
+    "auroc_ci": [
+     0.19995169082125602,
+     0.7810304304799603
+    ],
+    "nauprc": 0.21665697857789398,
+    "nauprc_ci": [
+     -0.03655320251427087,
+     0.6203403316404179
+    ],
+    "acc": 0.8,
+    "recall": 0.4444444444444444,
+    "specificity": 0.8695652173913043,
+    "d_auroc": -0.44579280919523206,
+    "d_auroc_ci": [
+     -0.7291796829633751,
+     -0.15445347077513996
+    ],
+    "d_auroc_karar": "fark var",
+    "d_nauprc": -0.553086716432222,
+    "d_nauprc_ci": [
+     -0.8421058357330956,
+     -0.16997667255445884
+    ],
+    "d_nauprc_karar": "fark var"
+   },
+   "kmer": {
+    "auroc": 0.567632850241546,
+    "auroc_ci": [
+     0.2999829931972789,
+     0.827407212885154
+    ],
+    "nauprc": 0.1233668000144613,
+    "nauprc_ci": [
+     -0.0037638414804278455,
+     0.492218172035184
+    ],
+    "acc": 0.8,
+    "recall": 0.4444444444444444,
+    "specificity": 0.8695652173913043,
+    "d_auroc": -0.17809686900340807,
+    "d_auroc_ci": [
+     -0.4409428923174804,
+     0.07822073423538106
+    ],
+    "d_auroc_karar": "belirsiz",
+    "d_nauprc": -0.1822226023213336,
+    "d_nauprc_ci": [
+     -0.3802398420186824,
+     0.12640619217777288
+    ],
+    "d_nauprc_karar": "belirsiz"
+   },
+   "spearman_models": 0.4676046176046177
+  },
+  "C": {
+   "n_pos": 21,
+   "n_neg": 133,
+   "yetersiz_n": true,
+   "chrombpnet": {
+    "auroc": 0.690297171500179,
+    "auroc_ci": [
+     0.5491175521121564,
+     0.840298697837344
+    ],
+    "nauprc": 0.3379919234428922,
+    "nauprc_ci": [
+     0.15709991256661235,
+     0.5965552178595114
+    ],
+    "acc": 0.7662337662337663,
+    "recall": 0.5238095238095238,
+    "specificity": 0.8045112781954887,
+    "d_auroc": -0.24155520606608774,
+    "d_auroc_ci": [
+     -0.38407529813724445,
+     -0.09530979222301542
+    ],
+    "d_auroc_karar": "fark var",
+    "d_nauprc": -0.4317934800245282,
+    "d_nauprc_ci": [
+     -0.6461719631245515,
+     -0.19410025790983276
+    ],
+    "d_nauprc_karar": "fark var"
+   },
+   "kmer": {
+    "auroc": 0.5929108485499462,
+    "auroc_ci": [
+     0.4362517217630854,
+     0.7454543771860399
+    ],
+    "nauprc": 0.1644477491222339,
+    "nauprc_ci": [
+     0.042998697095803035,
+     0.37884394007192773
+    ],
+    "acc": 0.8506493506493507,
+    "recall": 0.38095238095238093,
+    "specificity": 0.924812030075188,
+    "d_auroc": -0.14990727188970251,
+    "d_auroc_ci": [
+     -0.3073014165930768,
+     -7.889396807550445e-05
+    ],
+    "d_auroc_karar": "fark var",
+    "d_nauprc": -0.16808839098761988,
+    "d_nauprc_ci": [
+     -0.3259913640064379,
+     0.022455118581870638
+    ],
+    "d_nauprc_karar": "belirsiz"
+   },
+   "spearman_models": 0.37412290429368233
+  }
+ },
+ "regression_identity": {
+  "chrombpnet_temel": {
+   "or_per_10pct": 0.8641048585781971,
+   "ci": [
+    0.7659573900324524,
+    0.9748286475659048
+   ],
+   "p": 0.01757791973893207,
+   "n": 400,
+   "formul": "ok_chrombpnet ~ id10 + C(te_g) + div + ldepth + gc + llen + lhits"
+  },
+  "chrombpnet_etiketli": {
+   "or_per_10pct": 0.8628757739926897,
+   "ci": [
+    0.7654432740914624,
+    0.9727103582263849
+   ],
+   "p": 0.01584019992053276,
+   "n": 400,
+   "formul": "ok_chrombpnet ~ id10 + C(te_g) + div + ldepth + gc + llen + lhits + y"
+  },
+  "kmer_temel": {
+   "or_per_10pct": 0.9288356944067393,
+   "ci": [
+    0.8302516911517958,
+    1.0391255524059084
+   ],
+   "p": 0.19720722202431107,
+   "n": 400,
+   "formul": "ok_kmer ~ id10 + C(te_g) + div + ldepth + gc + llen + lhits"
+  },
+  "kmer_etiketli": {
+   "or_per_10pct": 0.9290670012831848,
+   "ci": [
+    0.8294541404234541,
+    1.0406428165307182
+   ],
+   "p": 0.20355540459021504,
+   "n": 400,
+   "formul": "ok_kmer ~ id10 + C(te_g) + div + ldepth + gc + llen + lhits + y"
+  }
+ },
+ "H1b": {
+  "n_pairs": 154,
+  "n_discordant": 12,
+  "n_acik_eleman_kapali_paralog": 11,
+  "n_kapali_eleman_acik_paralog": 1,
+  "chrombpnet": {
+   "T": 0.8333333333333334,
+   "k": 10,
+   "n": 12,
+   "wilson": [
+    0.5519636426153274,
+    0.9530358523851776
+   ],
+   "p": 0.03857421875,
+   "sonuc": "belirsiz",
+   "T_acik_eleman": {
+    "k": 10,
+    "n": 11
+   },
+   "hata_acik_eleman_A": {
+    "k": 13,
+    "n": 50
+   },
+   "hata_acik_eleman_B": {
+    "k": 5,
+    "n": 9
+   },
+   "hata_acik_eleman_R": {
+    "k": 55,
+    "n": 346
+   },
+   "hata_acik_eleman_C_uyusan": {
+    "k": 0,
+    "n": 10
+   },
+   "T_kapali_eleman": {
+    "k": 0,
+    "n": 1
+   },
+   "hata_kapali_eleman_A": {
+    "k": 24,
+    "n": 141
+   },
+   "hata_kapali_eleman_B": {
+    "k": 6,
+    "n": 46
+   },
+   "hata_kapali_eleman_R": {
+    "k": 290,
+    "n": 2779
+   },
+   "hata_kapali_eleman_C_uyusan": {
+    "k": 26,
+    "n": 132
+   },
+   "delta_isaret": {
+    "k": 6,
+    "n": 12,
+    "p": 1.0,
+    "medyan_delta": -0.055113599999999874
+   },
+   "eleman_paralog_skor_r": 0.9578888490457858
+  },
+  "kmer": {
+   "T": 0.8333333333333334,
+   "k": 10,
+   "n": 12,
+   "wilson": [
+    0.5519636426153274,
+    0.9530358523851776
+   ],
+   "p": 0.03857421875,
+   "sonuc": "belirsiz",
+   "T_acik_eleman": {
+    "k": 10,
+    "n": 11
+   },
+   "hata_acik_eleman_A": {
+    "k": 23,
+    "n": 50
+   },
+   "hata_acik_eleman_B": {
+    "k": 5,
+    "n": 9
+   },
+   "hata_acik_eleman_R": {
+    "k": 124,
+    "n": 346
+   },
+   "hata_acik_eleman_C_uyusan": {
+    "k": 3,
+    "n": 10
+   },
+   "T_kapali_eleman": {
+    "k": 0,
+    "n": 1
+   },
+   "hata_kapali_eleman_A": {
+    "k": 35,
+    "n": 141
+   },
+   "hata_kapali_eleman_B": {
+    "k": 6,
+    "n": 46
+   },
+   "hata_kapali_eleman_R": {
+    "k": 767,
+    "n": 2779
+   },
+   "hata_kapali_eleman_C_uyusan": {
+    "k": 10,
+    "n": 132
+   },
+   "delta_isaret": {
+    "k": 7,
+    "n": 12,
+    "p": 0.7744140625,
+    "medyan_delta": -0.0027562717701206108
+   },
+   "eleman_paralog_skor_r": 0.9737965023101464
+  }
+ },
+ "H2": {
+  "hata~TE (tum)": {
+   "p": 0.00046994178704208567,
+   "tablo": {
+    "Basit tekrar": {
+     "dogru_ya_da_yakalanan": 33,
+     "n": 40
+    },
+    "LINE": {
+     "dogru_ya_da_yakalanan": 94,
+     "n": 107
+    },
+    "LTR": {
+     "dogru_ya_da_yakalanan": 30,
+     "n": 36
+    },
+    "SINE": {
+     "dogru_ya_da_yakalanan": 28,
+     "n": 30
+    },
+    "Satellite": {
+     "dogru_ya_da_yakalanan": 79,
+     "n": 97
+    },
+    "TE dışı": {
+     "dogru_ya_da_yakalanan": 39,
+     "n": 64
+    }
+   },
+   "q": 0.0009398835740841713
+  },
+  "hata~ıraksama üçte birlikleri": {
+   "p": 0.3479540205010251,
+   "tablo": {
+    "genç": {
+     "dogru": 98,
+     "n": 114
+    },
+    "orta": {
+     "dogru": 92,
+     "n": 117
+    },
+    "yaşlı": {
+     "dogru": 87,
+     "n": 105
+    }
+   },
+   "q": 0.3479540205010251
+  }
+ },
+ "duyarlilik_genis": {
+  "A": {
+   "n_pos": 70,
+   "n_neg": 199,
+   "chrombpnet": 0.7463747307968415,
+   "kmer": 0.639770279971285
+  },
+  "B": {
+   "n_pos": 9,
+   "n_neg": 60,
+   "chrombpnet": 0.47592592592592586,
+   "kmer": 0.5685185185185185
+  },
+  "C": {
+   "n_pos": 28,
+   "n_neg": 169,
+   "chrombpnet": 0.6650464919695689,
+   "kmer": 0.610101437024514
+  },
+  "H1b_chrombpnet": {
+   "k": 14,
+   "n": 18,
+   "T": 0.7777777777777778,
+   "p": 0.0308837890625
+  },
+  "H1b_kmer": {
+   "k": 14,
+   "n": 18,
+   "T": 0.7777777777777778,
+   "p": 0.0308837890625
+  }
+ },
+ "degisken": {
+  "n": 21,
+  "medyan_chrombpnet": 5.810936,
+  "katman": {
+   "A": 13,
+   "B": 6,
+   "C": 2
+  }
+ },
+ "ornek_lokus": {
+  "uid": "N_L009503",
+  "sample": "HG01358",
+  "contig": "HG01358#2#CM089068.1",
+  "start": 53680989,
+  "end": 53691890,
+  "stratum": "C"
+ }
+}

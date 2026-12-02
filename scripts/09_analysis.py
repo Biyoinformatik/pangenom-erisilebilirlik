@@ -318,10 +318,10 @@ def figures(M, P, C, d):
             ax[0].axvspan(0, (r.end - r.start) / 1000, color="#cce3fd", lw=0, zorder=0)
             ax[0].fill_between(x, pct, step="mid", color="#257de0", lw=0)
             ax[0].axvspan((r.center - 1057 - r.start) / 1000, (r.center + 1057 - r.start) / 1000, ymin=0.96, ymax=1, color=INK, lw=0)
-            ax[0].text((r.center - r.start) / 1000, 104, "model penceresi (2.114 bp)", ha="center", va="bottom", fontsize=13)
+            ax[0].text((r.center + 1200 - r.start) / 1000, 97, "model penceresi (2.114 bp)", ha="left", va="center", fontsize=12)
             ax[0].set_ylim(0, 100); ax[0].set_ylabel("Erişilebilir fiber (%)")
-            ax[0].set_title(f"Örnek lokus — {r.sample} hap{r.hap}, GRCh38 {r.hg38_chr}:{int(r.hg38_pos):,} noktasına {int(r.length):,} bp'lik ekleme".replace(",", ".") +
-                            f" · katman {r.stratum} · ChromBPNet {r.chrombpnet:.2f} (eşik {M['thresholds']['chrombpnet']:.2f})".replace(".", ",", 0), pad=18, fontsize=15)
+            ax[0].set_title(f"{r.sample} hap{r.hap} · GRCh38 {r.hg38_chr}:{int(r.hg38_pos):,} noktasına {int(r.length):,} bp ekleme".replace(",", ".") +
+                            f" · katman {r.stratum}\nChromBPNet skoru {r.chrombpnet:.2f}, eşik {M['thresholds']['chrombpnet']:.2f}".replace(".", ","), fontsize=14)
             for s, e, name, cls in rm:
                 ax[1].barh(0, (e - s) / 1000, left=(s - r.start) / 1000, height=0.6, color="#00b894" if s >= r.start and e <= r.end else "#c2c2c2", edgecolor="white", lw=1)
                 if (e - s) > 0.035 * (x[-1] - x[0]) * 1000:
