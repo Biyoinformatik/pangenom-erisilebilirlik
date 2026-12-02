@@ -129,6 +129,9 @@ def main():
 
     units = pd.concat([rep[rep.in_blast == 1], ri], ignore_index=True)
     units.to_csv("data/dataset/units.tsv", sep="\t", index=False)
+    for f in ("windows.fa", "queries.fa", "scores.tsv", "paralog_scores.tsv", "paralog.tsv", "paralog_windows.fa"):
+        if os.path.exists("data/dataset/" + f):      # uid'ler degisti: turetilmis dosyalar gecersiz
+            os.remove("data/dataset/" + f)
     rep.to_csv("data/dataset/loci_all.tsv", sep="\t", index=False)
     nr.drop(columns="_k").to_csv("data/dataset/observations.tsv", sep="\t", index=False)
 
@@ -152,8 +155,8 @@ def main():
     ro = obs[(obs.kind == "refin") & (obs.state != "unk")]
     rel["acik_oran_refin"] = float((ro.state == "open").mean())
     rel["esikler"] = dict(MIN_DEPTH=MIN_DEPTH, OPEN_PCT=OPEN_PCT, OPEN_MIN_FIRE=OPEN_MIN_FIRE, CLOSED_MAX_FIRE=CLOSED_MAX_FIRE)
-    json.dump(casc, open("results/filter_cascade.json", "w"), indent=1, ensure_ascii=False)
-    json.dump(rel, open("results/label_reliability.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(casc, open("results/filter_cascade.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump(rel, open("results/label_reliability.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(json.dumps(casc, indent=1, ensure_ascii=False)); print(json.dumps(rel, indent=1, ensure_ascii=False))
 
 

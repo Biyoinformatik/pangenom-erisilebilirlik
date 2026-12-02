@@ -97,7 +97,7 @@ def main():
     )
     os.makedirs("results", exist_ok=True)
     os.makedirs("data/setup", exist_ok=True)
-    json.dump(res, open("results/setup_check.json", "w"), indent=1)
+    json.dump(res, open("results/setup_check.json", "w", encoding="utf-8"), indent=1)
     test.drop(columns="seq").to_csv("data/setup/refset.tsv", sep="\t", index=False)
     print(json.dumps(res, indent=1))
 

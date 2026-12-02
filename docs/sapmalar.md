@@ -1,0 +1,8 @@
+# Sapma ve karar gunlugu (prereg-v1 sonrasi)
+
+| Tarih | Kayit |
+|---|---|
+| 2026-12-02 12:47 | Teknik prova: hat, tek bireyle (HG01123) uctan uca calistirildi (pencere, megablast, skor, analiz, sekil). Amac kod dogrulamasi; sonuclar yorumlanmadi, hicbir kural/esik degistirilmedi. |
+| 2026-12-02 12:55 | Kod hatasi duzeltildi: 09_analysis birincil ve genisletilmis kumeyi birlikte analiz ediyordu; on kayda uygun olarak birincil analiz yalnizca nonref_frac > 0,5 kumesine indirildi, genisletilmis kume ayri duyarlilik analizi oldu. |
+| 2026-12-02 12:55 | Kod hatasi duzeltildi: zincirlenmis HSP ozdesligi 1,0 ile sinirlandi (20 bp'ye kadar sorgu cakismasi cift sayiliyordu). |
+| 2026-12-02 12:53 | Ag hizi 0,6-2 MB/s: blok indirmeleri gecici bekletildi; ara analiz icin 3 bireyin izlerine oncelik verildi. Birey listesi degismedi. |

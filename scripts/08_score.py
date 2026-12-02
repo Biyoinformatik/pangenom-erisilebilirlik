@@ -30,8 +30,8 @@ if __name__ == "__main__":
     lr = joblib.load("data/model/kmer_lr.joblib")
     for src, dst in (("data/dataset/windows.fa", "data/dataset/scores.tsv"),
                      ("data/dataset/paralog_windows.fa", "data/dataset/paralog_scores.tsv")):
-        if os.path.exists(dst):
-            print(dst, "var"); continue
+        if os.path.exists(dst) or not os.path.exists(src):
+            print(dst, "var ya da girdi yok"); continue
         t = table(src, model, lr)
         t.to_csv(dst, sep="\t", index=False)
         print(dst, len(t))

@@ -18,10 +18,10 @@ COL = {"chrombpnet": "#257de0", "kmer": "#f47230"}
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 STRATA = ["R", "A", "B", "C"]
 SNAME = {"R": "Referans içi\n(kontrol)", "A": "A: eşleşme yok\nya da <%80", "B": "B: %80–95", "C": "C: >%95"}
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.edgecolor": AXIS, "axes.labelcolor": INK2,
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15, "axes.edgecolor": AXIS, "axes.labelcolor": INK2,
                      "xtick.color": INK2, "ytick.color": INK2, "text.color": INK, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8,
-                     "axes.axisbelow": True, "savefig.dpi": 200, "figure.dpi": 100, "axes.titlesize": 12,
+                     "axes.axisbelow": True, "savefig.dpi": 200, "figure.dpi": 100, "axes.titlesize": 16,
                      "axes.titleweight": "bold", "axes.titlelocation": "left"})
 
 
@@ -87,6 +87,8 @@ def main():
     d.loc[d.kind == "refin", "stratum"] = "R"
     d = d[d.stratum.notna()].copy()
     d["y"] = (d.label == "pos").astype(int)
+    dfull = d.copy()                                   # birincil + genisletilmis (duyarlilik)
+    d = d[d["set"].isin(["birincil", "refin"])].copy() # on kayit: birincil analiz nonref_frac > 0.5
     M = dict(n_units_scored=int(len(d)))
     P = d[d.label.isin(["pos", "neg"])].copy()          # birincil kume + R
     V = d[d.label == "var"]
@@ -203,9 +205,22 @@ def main():
     for (k, _), q in zip(pv, bh([p for _, p in pv]) if pv else []):
         h2[k]["q"] = float(q)
     M["H2"] = h2
+    # ---- duyarlilik: birincil + genisletilmis kume (0.25 < nonref_frac)
+    F = dfull[dfull.label.isin(["pos", "neg"])].copy()
+    sens = {}
+    for s_ in ("A", "B", "C"):
+        x = F[F.stratum == s_]
+        sens[s_] = dict(n_pos=int(x.y.sum()), n_neg=int((1 - x.y).sum()),
+                        **{m: float(auroc(x.y.to_numpy(), x[m].to_numpy())) for m in MODELS})
+    Fc = F[(F.stratum == "C") & F.par_atac.isin([0, 1]) & (F.y != F.par_atac)]
+    for m in MODELS:
+        k = int(((Fc[m] >= thr[m]).astype(int) == Fc.par_atac).sum())
+        sens["H1b_" + m] = dict(k=k, n=int(len(Fc)), T=k / len(Fc) if len(Fc) else np.nan,
+                                p=float(stats.binomtest(k, len(Fc), 0.5).pvalue) if len(Fc) else np.nan)
+    M["duyarlilik_genis"] = sens
     M["degisken"] = dict(n=int(len(V)), medyan_chrombpnet=float(V.chrombpnet.median()) if len(V) else np.nan,
                          katman=V.stratum.value_counts().to_dict())
-    json.dump(M, open("results/metrics.json", "w"), indent=1, ensure_ascii=False, default=float)
+    json.dump(M, open("results/metrics.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False, default=float)
     P.to_csv("results/tables/birimler_skorlu.tsv", sep="\t", index=False)
     figures(M, P, C, d)
     print(json.dumps(M, indent=1, ensure_ascii=False, default=float))
@@ -214,12 +229,16 @@ def main():
 def figures(M, P, C, d):
     rel = json.load(open("results/label_reliability.json", encoding="utf-8"))
     # (a) etiket guvenilirligi + katman tablosu
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1, 1.5]})
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1, 1.5]})
     keys = [("bireyici_hap1_hap2", "Aynı birey\nhap1 – hap2"), ("bireylerarasi", "Farklı\nbireyler")]
     v = [rel[k]["uyum"] for k, _ in keys]
-    ax[0].bar(range(2), v, width=0.5, color="#257de0")
+    v = [x if x == x else 0.0 for x in v]
+    ax[0].bar(range(2), v, width=0.4, color="#257de0")
     for i, (k, _) in enumerate(keys):
-        ax[0].text(i, v[i] + 0.02, f"%{v[i]*100:.1f}\nκ = {rel[k]['kappa']:.2f}\nn = {rel[k]['n']:,}".replace(",", "."), ha="center", va="bottom", fontsize=10)
+        txt = ("veri yok" if not rel[k]["n"] else
+               f"%{v[i]*100:.1f}\nκ = {rel[k]['kappa']:.2f}\nn = {rel[k]['n']:,}".replace(".", "!").replace(",", ".").replace("!", ","))
+        ax[0].text(i, v[i] + 0.02, txt, ha="center", va="bottom", fontsize=14)
+    ax[0].set_xlim(-0.7, 1.7)
     ax[0].set_xticks(range(2)); ax[0].set_xticklabels([n for _, n in keys]); ax[0].set_ylim(0, 1.3); ax[0].set_yticks([0, .5, 1])
     ax[0].set_ylabel("Açık/kapalı etiket uyumu"); ax[0].set_title("Etiket tekrarlanabilirliği"); ax[0].grid(axis="x", visible=False)
     t = pd.DataFrame(M["stratum_table"]).T.reindex(STRATA)
@@ -229,7 +248,7 @@ def figures(M, P, C, d):
     ax[1].axis("off"); ax[1].set_title("Katman tablosu (lokus sayısı)")
     cells = [[SNAME[s].replace("\n", " "), int(t.loc[s, "pos"]), int(t.loc[s, "neg"]), int(t.loc[s, "var"])] for s in STRATA]
     tb = ax[1].table(cellText=cells, colLabels=["Katman", "Açık", "Kapalı", "Değişken"], loc="center", cellLoc="center", colWidths=[0.46, 0.18, 0.18, 0.18])
-    tb.auto_set_font_size(False); tb.set_fontsize(11); tb.scale(1, 1.9)
+    tb.auto_set_font_size(False); tb.set_fontsize(11); tb.scale(1, 2.4)
     for (r, c), cell in tb.get_celld().items():
         cell.set_edgecolor(GRID); cell.set_text_props(color=INK, weight="bold" if r == 0 else "normal")
         if r == 0:
@@ -238,35 +257,36 @@ def figures(M, P, C, d):
 
     # (b) katman basarisi
     perf = M["performance"]
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, ax = plt.subplots(1, 2, figsize=(11, 5.6))
     for j, (met, lab) in enumerate((("auroc", "AUROC"), ("nauprc", "Normalize AUPRC (4:1)"))):
         for i, m in enumerate(MODELS):
             xs = np.arange(len(STRATA)) + (i - 0.5) * 0.22
             ys = np.array([perf[s][m][met] for s in STRATA], float)
             lo = np.array([perf[s][m][met + "_ci"][0] for s in STRATA], float); hi = np.array([perf[s][m][met + "_ci"][1] for s in STRATA], float)
-            ax[j].errorbar(xs, ys, yerr=[ys - lo, hi - ys], fmt="o", ms=8, lw=2, color=COL[m], label=MODELS[m], capsize=0, mec="white", mew=1.5)
+            ax[j].errorbar(xs, ys, yerr=[ys - lo, hi - ys], fmt="o", ms=11, lw=3, color=COL[m], label=MODELS[m], capsize=0, mec="white", mew=1.5)
             for x, y in zip(xs, ys):
                 if not np.isnan(y):
-                    ax[j].text(x + (0.07 if i else -0.07), y, f"{y:.2f}".replace(".", ","), ha="left" if i else "right", va="center", fontsize=9, color=INK)
+                    ax[j].text(x + (0.07 if i else -0.07), y, f"{y:.2f}".replace(".", ","), ha="left" if i else "right", va="center", fontsize=13, color=INK)
         ax[j].set_xticks(range(len(STRATA)))
-        ax[j].set_xticklabels([f"{SNAME[s]}\n{perf[s]['n_pos']} açık / {perf[s]['n_neg']} kapalı" for s in STRATA], fontsize=9)
+        ax[j].set_xticklabels([f"{SNAME[s]}\nn = {perf[s]['n_pos']} / {perf[s]['n_neg']}" for s in STRATA], fontsize=13)
         ax[j].axhline(0.5 if met == "auroc" else 0, color=AXIS, lw=1, ls="--"); ax[j].set_ylabel(lab); ax[j].grid(axis="x", visible=False)
-        ax[j].set_title(lab + " — paralog benzerliği katmanına göre"); ax[j].set_xlim(-0.6, len(STRATA) - 0.4)
+        ax[j].set_title(lab); ax[j].set_xlim(-0.6, len(STRATA) - 0.4)
     ax[0].legend(frameon=False, loc="lower left")
-    fig.tight_layout(); fig.savefig("results/fig_b.png"); plt.close(fig)
+    fig.text(0.5, 0.005, "Katman = en yakın GRCh38 paraloğuna özdeşlik · n = açık / kapalı lokus · çubuklar: %95 bootstrap GA", ha="center", fontsize=13, color=INK2)
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig("results/fig_b.png"); plt.close(fig)
 
     # (c) H1b
     h = M["H1b"]
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.2), gridspec_kw={"width_ratios": [1, 1.25]})
+    fig, ax = plt.subplots(1, 2, figsize=(11, 5.6), gridspec_kw={"width_ratios": [1, 1.25]})
     for i, m in enumerate(MODELS):
         r = h[m]
         if r["n"]:
-            ax[0].bar(i, r["T"], width=0.5, color=COL[m])
+            ax[0].bar(i, r["T"], width=0.4, color=COL[m])
             ax[0].plot([i, i], r["wilson"], color=INK, lw=1.5)
-            ax[0].text(i, r["wilson"][1] + 0.03, f"T = {r['T']:.2f}\n{r['k']}/{r['n']}".replace(".", ","), ha="center", va="bottom", fontsize=10)
-    ax[0].axhline(0.5, color=INK2, lw=1, ls="--"); ax[0].text(1.45, 0.51, "rastgele", fontsize=9, color=INK2, ha="right")
-    ax[0].axhline(1.0, color=INK2, lw=1, ls=":"); ax[0].text(1.45, 1.01, "paralog-kopyala", fontsize=9, color=INK2, ha="right")
-    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.3); ax[0].set_yticks([0, .25, .5, .75, 1])
+            ax[0].text(i, 1.06, (f"T = {r['T']:.2f}  ({r['k']}/{r['n']})\np = {r['p']:.3f}").replace(".", ","), ha="center", va="bottom", fontsize=14)
+    ax[0].axhline(0.5, color=INK2, lw=1, ls="--"); ax[0].text(-0.68, 0.51, "0,5", fontsize=13, color=INK2, ha="left")
+    ax[0].axhline(1.0, color=INK2, lw=1, ls=":"); ax[0].text(-0.68, 1.01, "paralog-kopyala", fontsize=13, color=INK2, ha="left")
+    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.3); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)
     ax[0].set_ylabel("Paraloğun etiketini izleme oranı (T)"); ax[0].set_title("Uyuşmayan çiftler (>%95 özdeş)"); ax[0].grid(axis="x", visible=False)
     cc = C[C.par_chrombpnet.notna()]
     groups = [("Eleman açık, paralog kapalı", (cc.y == 1) & (cc.par_atac == 0), "#f47230", "o"),
@@ -279,7 +299,7 @@ def figures(M, P, C, d):
         ax[1].plot(lim, lim, color=AXIS, lw=1); ax[1].set_xlim(lim); ax[1].set_ylim(lim)
         t = M["thresholds"]["chrombpnet"]; ax[1].axhline(t, color=INK2, lw=0.8, ls="--"); ax[1].axvline(t, color=INK2, lw=0.8, ls="--")
     ax[1].set_xlabel("ChromBPNet skoru — GRCh38 paralog dizisi"); ax[1].set_ylabel("ChromBPNet skoru — referans dışı eleman")
-    ax[1].set_title("Model iki kopyayı ayırt ediyor mu?"); ax[1].legend(frameon=False, fontsize=9, loc="upper left")
+    ax[1].set_title("Model iki kopyayı ayırt ediyor mu?"); ax[1].legend(frameon=False, fontsize=13, loc="upper left")
     fig.tight_layout(); fig.savefig("results/fig_c.png"); plt.close(fig)
 
     # (d) ornek lokus
@@ -294,23 +314,23 @@ def figures(M, P, C, d):
                 continue
             a = int(z[key + "|a"][0]); pct = z[key + "|pct"]; x = (np.arange(len(pct)) + a - r.start) / 1000
             rm = json.load(open(f"data/tracks/{r.sample}.rmsk.json")).get(key, [])
-            fig, ax = plt.subplots(2, 1, figsize=(11, 3.8), sharex=True, gridspec_kw={"height_ratios": [4, 1]})
+            fig, ax = plt.subplots(2, 1, figsize=(11, 5.0), sharex=True, gridspec_kw={"height_ratios": [4, 1]})
             ax[0].axvspan(0, (r.end - r.start) / 1000, color="#cce3fd", lw=0, zorder=0)
             ax[0].fill_between(x, pct, step="mid", color="#257de0", lw=0)
             ax[0].axvspan((r.center - 1057 - r.start) / 1000, (r.center + 1057 - r.start) / 1000, ymin=0.96, ymax=1, color=INK, lw=0)
-            ax[0].text((r.center - r.start) / 1000, 104, "model penceresi (2.114 bp)", ha="center", va="bottom", fontsize=9)
+            ax[0].text((r.center - r.start) / 1000, 104, "model penceresi (2.114 bp)", ha="center", va="bottom", fontsize=13)
             ax[0].set_ylim(0, 100); ax[0].set_ylabel("Erişilebilir fiber (%)")
             ax[0].set_title(f"Örnek lokus — {r.sample} hap{r.hap}, GRCh38 {r.hg38_chr}:{int(r.hg38_pos):,} noktasına {int(r.length):,} bp'lik ekleme".replace(",", ".") +
-                            f" · katman {r.stratum} · ChromBPNet {r.chrombpnet:.2f} (eşik {M['thresholds']['chrombpnet']:.2f})".replace(".", ",", 0), pad=18, fontsize=11)
+                            f" · katman {r.stratum} · ChromBPNet {r.chrombpnet:.2f} (eşik {M['thresholds']['chrombpnet']:.2f})".replace(".", ",", 0), pad=18, fontsize=15)
             for s, e, name, cls in rm:
                 ax[1].barh(0, (e - s) / 1000, left=(s - r.start) / 1000, height=0.6, color="#00b894" if s >= r.start and e <= r.end else "#c2c2c2", edgecolor="white", lw=1)
                 if (e - s) > 0.035 * (x[-1] - x[0]) * 1000:
-                    ax[1].text(((s + e) / 2 - r.start) / 1000, 0, name, ha="center", va="center", fontsize=7.5, color=INK)
+                    ax[1].text(((s + e) / 2 - r.start) / 1000, 0, name, ha="center", va="center", fontsize=11, color=INK)
             ax[1].set_yticks([]); ax[1].set_ylim(-0.6, 0.6); ax[1].grid(False); ax[1].set_ylabel("RepeatMasker", rotation=0, ha="right", va="center")
             ax[1].set_xlabel("Ekleme başlangıcına göre konum (kb) — açık mavi alan: referansta olmayan dizi"); ax[1].set_xlim(x[0], x[-1])
             fig.tight_layout(); fig.savefig("results/fig_d.png"); plt.close(fig)
             M["ornek_lokus"] = dict(uid=r.uid, sample=r.sample, contig=r.contig, start=int(r.start), end=int(r.end), stratum=r.stratum)
-            json.dump(M, open("results/metrics.json", "w"), indent=1, ensure_ascii=False, default=float)
+            json.dump(M, open("results/metrics.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False, default=float)
             break
     except Exception as e:
         print("fig_d hata:", repr(e))

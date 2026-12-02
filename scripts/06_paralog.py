@@ -16,11 +16,16 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 from seqs import read_fasta, HALF
 
-BLASTN = "tools/ncbi-blast-2.17.0+/bin/blastn.exe"
+BLASTN = os.path.abspath("tools/ncbi-blast-2.17.0+/bin/blastn.exe")
 FMT = "6 qseqid sseqid pident length qstart qend sstart send evalue bitscore nident qlen sstrand"
 COLS = FMT.split()[1:]
 CHUNK = 20
 D = "data/dataset/blast"
+
+
+def md5(x):
+    import hashlib
+    return hashlib.md5(x.encode()).hexdigest()
 
 
 def run_chunk(args):
@@ -39,14 +44,19 @@ def blast(nproc, threads):
     os.makedirs(D, exist_ok=True)
     q = read_fasta("data/dataset/queries.fa")
     keep = set(pd.read_csv("data/dataset/units.tsv", sep="\t").query("in_blast == 1").uid)
-    names = [k for k in q if k in keep]
-    paths = []
+    # sorgular dizi ozetiyle (md5) adlandirilir: birey eklenince onceki aramalar yeniden kullanilir
+    seqs = {md5(q[k]): q[k] for k in q if k in keep}
+    have = set()
+    for f in glob.glob(f"{D}/q*.fa"):
+        have |= set(read_fasta(f))
+    names = sorted(k for k in seqs if k not in have)
+    paths = [f for f in sorted(glob.glob(f"{D}/q*.fa")) if not os.path.exists(f.replace(".fa", ".tsv"))]
     for i in range(0, len(names), CHUNK):
-        p = f"{D}/q{i // CHUNK:05d}.fa"
-        if not os.path.exists(p):
-            with open(p, "w") as f:
-                for k in names[i:i + CHUNK]:
-                    f.write(f">{k}\n{q[k]}\n")
+        part = names[i:i + CHUNK]
+        p = f"{D}/q{md5(''.join(part))[:12]}.fa"
+        with open(p, "w") as f:
+            for k in part:
+                f.write(">" + k + "\n" + seqs[k] + "\n")
         paths.append(p)
     print(len(names), "sorgu,", len(paths), "parca", flush=True)
     with ThreadPoolExecutor(nproc) as ex:
@@ -77,7 +87,7 @@ def best_chain(h, qlen):
                 lo, hi = min(lo, arr[j, 2]), max(hi, arr[j, 3])
             nid = arr[chain, 4].sum()
             cov = (arr[chain, 1] - arr[chain, 0] + 1).sum() / qlen
-            cand = (nid / qlen, min(1.0, cov), chrom, strand, int(lo), int(hi), g.iloc[chain])
+            cand = (min(1.0, nid / qlen), min(1.0, cov), chrom, strand, int(lo), int(hi), g.iloc[chain])
             if best is None or cand[0] > best[0]:
                 best = cand
     return best
@@ -112,9 +122,9 @@ def parse():
     grp = dict(tuple(hits.groupby("qseqid", sort=False)))
     rows = []
     with open("data/dataset/paralog_windows.fa", "w") as fo:
-        for uid in sorted(done_q):
+        for uid in sorted(k for k in q if k in u.index and md5(q[k]) in done_q):
             qlen = len(q[uid]); r = u.loc[uid]
-            h = grp.get(uid)
+            h = grp.get(md5(q[uid]))
             row = dict(uid=uid, qlen=qlen, identity=0.0, cov=0.0, n_hits=0, par_chr="", par_s=-1, par_e=-1,
                        par_strand="", par_center=-1, par_atac=-1, par_signal=np.nan, self_site=0)
             if h is not None:
