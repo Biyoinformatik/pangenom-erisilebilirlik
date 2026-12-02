@@ -24,4 +24,4 @@ for s in HG01123 HG01358 HG01258 HG01361 HG01891 HG02071 HG02074 HG02132 HG02135
   done
   echo "$(date '+%d %H:%M') $s: tamam"
 done
-bash scripts/run_all.sh ana-10birey && $PY scripts/10_poster.py "PİLOT — 10 birey" && echo ANA_ANALIZ_TAMAM
+bash scripts/run_all.sh ana-10birey && $PY scripts/10_poster.py "10 birey" && echo ANA_ANALIZ_TAMAM

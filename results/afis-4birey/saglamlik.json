@@ -1,0 +1,149 @@
+{
+ "H1b_on_kayitli": {
+  "k": 19,
+  "n": 21,
+  "T": 0.9047619047619048,
+  "wilson": [
+   0.7108541613925933,
+   0.9734817912030528
+  ],
+  "p_05": 0.00022125244140625
+ },
+ "H1b_ekleme_noktasi_yani_haric": {
+  "k": 14,
+  "n": 16,
+  "T": 0.875,
+  "wilson": [
+   0.6397666856325173,
+   0.9650232506629428
+  ],
+  "p_05": 0.004180908203125
+ },
+ "H1b_paralog_basina_tek_cift": {
+  "k": 17,
+  "n": 18,
+  "T": 0.9444444444444444,
+  "wilson": [
+   0.7424220019799247,
+   0.9901250641690756
+  ],
+  "p_05": 0.00014495849609375
+ },
+ "H1b_ikisi_birlikte": {
+  "k": 13,
+  "n": 14,
+  "T": 0.9285714285714286,
+  "wilson": [
+   0.6853073044604219,
+   0.9872781138877085
+  ],
+  "p_05": 0.0018310546875
+ },
+ "yon": {
+  "acik_eleman": 21,
+  "kapali_eleman": 0
+ },
+ "kacirma_C_uyusmayan_vs_A_katmani_acik": {
+  "C_uyusmayan": "19/21",
+  "karsilastirma": "23/69",
+  "fisher_p": 3.2452081425781775e-06,
+  "binom_p_vs_oran": 8.441397559565752e-08
+ },
+ "kacirma_C_uyusmayan_vs_referans_ici_acik": {
+  "C_uyusmayan": "19/21",
+  "karsilastirma": "141/795",
+  "fisher_p": 2.123517360941711e-12,
+  "binom_p_vs_oran": 7.76579714817761e-13
+ },
+ "kacirma_C_uyusmayan_vs_C_uyusan_acik": {
+  "C_uyusmayan": "19/21",
+  "karsilastirma": "0/16",
+  "fisher_p": 1.1882780176052895e-08,
+  "binom_p_vs_oran": NaN
+ },
+ "skor_C_uyusmayan_acik_vs_AB_acik": {
+  "medyan_C": 5.5070934,
+  "medyan_AB": 6.590706,
+  "esik": 6.122355,
+  "mannwhitney_p": 0.0010400605047332725
+ },
+ "regresyon": {
+  "on_kayitli": {
+   "or_per_10": 1.047957939803018,
+   "ci": [
+    0.9559853108988913,
+    1.1487789938566717
+   ],
+   "p": 0.31754609229741104,
+   "n": 600,
+   "yakinsadi": true
+  },
+  "eslesmesizler_haric": {
+   "or_per_10": 1.160961830396693,
+   "ci": [
+    0.9879462039642696,
+    1.364277089410008
+   ],
+   "p": 0.06988163743413743,
+   "n": 470,
+   "yakinsadi": true
+  },
+  "eslesme_gostergeli": {
+   "or_per_10": 1.0628319777498125,
+   "ci": [
+    0.917490050726861,
+    1.2311978882306878
+   ],
+   "p": 0.41667726850215836,
+   "n": 600,
+   "yakinsadi": true
+  },
+  "hit_sayisi_haric": {
+   "or_per_10": 1.0233003448485882,
+   "ci": [
+    0.9552159996047821,
+    1.0962374962317343
+   ],
+   "p": 0.5120317796249118,
+   "n": 600,
+   "yakinsadi": true
+  },
+  "ozdeslik_hit_sayisi_korelasyonu": 0.8231381019861703,
+  "eslesmesiz_n": 130
+ },
+ "esdogrusal_zincir": {
+  "degisen_birim": 12,
+  "gecisler": {
+   "B->A": 8,
+   "C->A": 3,
+   "C->B": 1
+  },
+  "auroc": {
+   "A": {
+    "n_pos": 73,
+    "n_neg": 195,
+    "chrombpnet": 0.714436248682824
+   },
+   "B": {
+    "n_pos": 10,
+    "n_neg": 53,
+    "chrombpnet": 0.6150943396226415
+   },
+   "C": {
+    "n_pos": 37,
+    "n_neg": 232,
+    "chrombpnet": 0.6777726001863933
+   }
+  },
+  "H1b": {
+   "k": 19,
+   "n": 21,
+   "T": 0.9047619047619048,
+   "wilson": [
+    0.7108541613925933,
+    0.9734817912030528
+   ],
+   "p_05": 0.00022125244140625
+  }
+ }
+}

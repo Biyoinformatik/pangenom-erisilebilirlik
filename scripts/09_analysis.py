@@ -267,7 +267,7 @@ def figures(M, P, C, d):
             ax[j].errorbar(xs, ys, yerr=[ys - lo, hi - ys], fmt="o", ms=11, lw=3, color=COL[m], label=MODELS[m], capsize=0, mec="white", mew=1.5)
             for x, y in zip(xs, ys):
                 if not np.isnan(y):
-                    ax[j].text(x + (0.07 if i else -0.07), y, f"{y:.2f}".replace(".", ","), ha="left" if i else "right", va="center", fontsize=13, color=INK)
+                    ax[j].text(x + (0.06 if i else -0.06), y, f"{y:.2f}".replace(".", ","), ha="left" if i else "right", va="center", fontsize=10.5, color=INK)
         ax[j].set_xticks(range(len(STRATA)))
         ax[j].set_xticklabels([SHORT[s] + "\n" + f"{perf[s]['n_pos']} / {perf[s]['n_neg']}" for s in STRATA], fontsize=13)
         ax[j].axhline(0.5 if met == "auroc" else 0, color=AXIS, lw=1, ls="--"); ax[j].set_ylabel(lab); ax[j].grid(axis="x", visible=False)
@@ -284,10 +284,10 @@ def figures(M, P, C, d):
         if r["n"]:
             ax[0].bar(i, r["T"], width=0.4, color=COL[m])
             ax[0].plot([i, i], r["wilson"], color=INK, lw=1.5)
-            ax[0].text(i, 1.12, (f"T = {r['T']:.2f}" + "\n" + f"{r['k']}/{r['n']} · " + ("p < 0.001" if r['p'] < 0.001 else f"p = {r['p']:.3f}")).replace(".", ","), ha="center", va="bottom", fontsize=13)
+            ax[0].text(i, 1.12, (f"T = {r['T']:.2f}" + "\n" + f"{r['k']}/{r['n']}" + "\n" + ("p < 0.001" if r['p'] < 0.001 else f"p = {r['p']:.3f}")).replace(".", ","), ha="center", va="bottom", fontsize=13)
     ax[0].axhline(0.5, color=INK2, lw=1, ls="--"); ax[0].text(-0.68, 0.51, "0,5", fontsize=13, color=INK2, ha="left")
     ax[0].axhline(1.0, color=INK2, lw=1, ls=":"); ax[0].text(-0.68, 1.01, "paralog-kopyala", fontsize=13, color=INK2, ha="left")
-    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.45); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)
+    ax[0].set_xticks(range(2)); ax[0].set_xticklabels(MODELS.values()); ax[0].set_ylim(0, 1.6); ax[0].set_yticks([0, .25, .5, .75, 1]); ax[0].set_xlim(-0.7, 1.7)
     ax[0].set_ylabel("Paraloğun etiketini izleme oranı (T)"); ax[0].set_title("Uyuşmayan çiftler (>%95 özdeş)"); ax[0].grid(axis="x", visible=False)
     cc = C[C.par_chrombpnet.notna()]
     groups = [("Eleman açık, paralog kapalı", (cc.y == 1) & (cc.par_atac == 0), "#f47230", "o"),

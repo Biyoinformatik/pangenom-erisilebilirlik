@@ -1,205 +1,237 @@
-"""Afis: results/ altindaki olcum ve sekillerden A0 dikey HTML + PDF uretir.
+"""Afis: results/ altindaki olcumlerden A0 yatay HTML + PDF uretir; yerlesim (tasma/cakisma) denetimi yapar.
 
-Kullanim: 10_poster.py [durum-etiketi]     (ornek: "ARA SONUC - 4 birey")
+Kullanim: 10_poster.py [durum-etiketi]     (ornek: "ARA ANALİZ — 4 birey")
+Girdi   : results/{metrics,filter_cascade,label_reliability,setup_check,posthoc}.json, results/fig_*.png
+          (istege bagli: results/saglamlik.json, results/kesif_motif.json)
 Cikti   : poster/afis.html, poster/afis.pdf
+Metindeki her sayi JSON dosyalarindan okunur; yorum cumleleri sayilara bagli kosullarla secilir.
 """
-import base64, json, os, subprocess, sys
+import base64, json, os, re, subprocess, sys
+
+MINUS = "\u2212"
 
 
 def tr(x, nd=2):
-    return ("%.*f" % (nd, x)).replace(".", ",") if x == x else "–"
+    """Ondalik virgul ve gercek eksi isareti."""
+    if x != x:
+        return "–"
+    s = ("%.*f" % (nd, x)).replace(".", ",")
+    if s.strip("-0,") == "":
+        s = s.lstrip("-")
+    return s.replace("-", MINUS)
+
+
+def iv(c, nd=2):
+    return f"[{tr(c[0], nd)}; {tr(c[1], nd)}]"
 
 
 def n(x):
     return f"{int(x):,}".replace(",", ".")
 
 
+def pf(x):
+    """p/q degeri; '<' HTML'e guvenli yazilir."""
+    return "&lt; 0,001" if x < 0.001 else "= " + tr(x, 3 if x < 0.1 else 2)
+
+
+def pct(k, nn, nd=0):
+    return tr(100 * k / nn, nd) if nn else "–"
+
+
+def b64(path, mime):
+    return 'data:%s;base64,%s' % (mime, base64.b64encode(open(path, "rb").read()).decode())
+
+
 def img(path):
     if not os.path.exists(path):
         return '<div class="missing">Bu şekil henüz üretilmedi.</div>'
-    return '<img src="data:image/png;base64,%s">' % base64.b64encode(open(path, "rb").read()).decode()
-
-
-def qf(x):
-    """Kucuk p/q degerleri icin okunur bicim."""
-    return "< 0,001" if x < 0.001 else "= " + tr(x, 3)
+    return '<img src="%s">' % b64(path, "image/png")
 
 
 def logo(path, mime):
-    if not os.path.exists(path):
-        return ""
-    return '<img src="data:%s;base64,%s">' % (mime, base64.b64encode(open(path, "rb").read()).decode())
+    return '<img src="%s">' % b64(path, mime) if os.path.exists(path) else ""
+
+
+def load(name, required=True):
+    p = f"results/{name}.json"
+    if not os.path.exists(p):
+        if required:
+            raise SystemExit(p + " yok")
+        return None
+    return json.load(open(p, encoding="utf-8"))
 
 
 def main():
-    status = sys.argv[1] if len(sys.argv) > 1 else "PİLOT"
-    M = json.load(open("results/metrics.json", encoding="utf-8"))
-    C = json.load(open("results/filter_cascade.json", encoding="utf-8"))
-    R = json.load(open("results/label_reliability.json", encoding="utf-8"))
-    S = json.load(open("results/setup_check.json", encoding="utf-8"))
+    status = sys.argv[1] if len(sys.argv) > 1 else "ARA ANALİZ"
+    M, C, R, S, X = load("metrics"), load("filter_cascade"), load("label_reliability"), load("setup_check"), load("posthoc")
+    G, K = load("saglamlik", False), load("kesif_motif", False)
     P, H = M["performance"], M["H1b"]
     hc, hk = H["chrombpnet"], H["kmer"]
     reg = M["regression_identity"].get("chrombpnet_temel", {})
     nb = len(C["bireyler"])
+    gcb, cls, lab, hq = X["gc_baseline"], X["tekrar_sinifi"], X["etiket_gucu"], X["H1b_etiket_niteligi"]
+    PR = P["R"]["chrombpnet"]
 
-    def perf_row(s, name):
-        p = P[s]; c = p["chrombpnet"]; k = p["kmer"]
-        d = "" if s == "R" else f"{tr(c['d_auroc'])} [{tr(c['d_auroc_ci'][0])}; {tr(c['d_auroc_ci'][1])}] — {c['d_auroc_karar']}"
-        flag = " *" if p["yetersiz_n"] else ""
-        return (f"<tr><td>{name}{flag}</td><td>{n(p['n_pos'])} / {n(p['n_neg'])}</td>"
-                f"<td>{tr(c['auroc'])} [{tr(c['auroc_ci'][0])}; {tr(c['auroc_ci'][1])}]</td>"
-                f"<td>{tr(k['auroc'])}</td><td>{tr(c['recall'])}</td><td>{d}</td></tr>")
+    # ------------------------------------------------------------ (b) tablosu
+    def perf_row(s, name, gkey):
+        p = P[s]; c = p["chrombpnet"]
+        d = "" if s == "R" else f"{tr(c['auroc'] - PR['auroc'])} {iv(c['d_auroc_ci'])}"
+        return (f"<tr><td>{name}{' *' if p['yetersiz_n'] else ''}</td><td>{n(p['n_pos'])} / {n(p['n_neg'])}</td>"
+                f"<td>{tr(c['auroc'])} {iv(c['auroc_ci'])}</td><td>{tr(p['kmer']['auroc'])}</td><td>{tr(gcb[gkey]['gc']['auroc'])}</td>"
+                f"<td>{tr(c['recall'])}</td><td>{d}</td></tr>")
 
-    rows = "".join(perf_row(s, nm) for s, nm in (("R", "Referans içi (kontrol)"), ("A", "A: eşleşme yok / &lt;%80"),
-                                                   ("B", "B: %80–95"), ("C", "C: &gt;%95")))
+    rows = "".join(perf_row(s, nm, g) for s, nm, g in (("R", "Referans içi (kontrol)", "referans_ici"), ("A", "A: eşleşme yok ya da &lt; %80", "A"),
+                                                         ("B", "B: %80–95", "B"), ("C", "C: &gt; %95", "C")))
+    reg_txt = (f"Özdeşlikteki her 10 yüzde puanlık artış için olasılık oranı (OR) {tr(reg['or_per_10pct'])} {iv(reg['ci'])}, "
+               f"p {pf(reg['p'])}, n = {reg['n']}" if "or_per_10pct" in reg else "kestirilemedi")
 
-    # --- sonuc cumleleri (on kayitli adlandirma)
-    if hc["n"] < 20:
-        h1b_txt = (f"Uyuşmayan çift sayısı {hc['n']} (&lt; 20): ön kayıtlı kurala göre sonuç <b>belirsiz</b>. "
-                   f"Gözlenen oran T = {tr(hc['T'])} ({hc['k']}/{hc['n']}).")
-    else:
-        h1b_txt = (f"T = {tr(hc['T'])} ({hc['k']}/{hc['n']}; Wilson %95 GA {tr(hc['wilson'][0])}–{tr(hc['wilson'][1])}; "
-                   f"kesin binom p {qf(hc['p'])}). Ön kayıtlı adlandırma: <b>{hc['sonuc']}</b>.")
-    ae, r_err = hc.get("hata_acik_eleman_A", {}), hc.get("hata_acik_eleman_R", {})
-    ctrl = ""
-    disc_miss = hc["T_acik_eleman"]
-    conc = hc.get("hata_acik_eleman_C_uyusan", {})
-    if ae.get("n") and r_err.get("n") and disc_miss.get("n"):
-        ctrl = (f"Bu sonucu yorumlarken üç kontrol belirleyici. (i) Uyuşmayan çiftlerin tamamı aynı yönde "
-                f"({H['n_acik_eleman_kapali_paralog']} eleman açık / paralog kapalı, {H['n_kapali_eleman_acik_paralog']} tersi); yani "
-                f"\"paraloğu izlemek\" burada açık bir elemanı kaçırmak demek. Kaçırma oranı bu çiftlerde {disc_miss['k']}/{disc_miss['n']}, "
-                f"paraloğu da açık olan çiftlerde {conc.get('k', 0)}/{conc.get('n', 0)}, A katmanında {ae['k']}/{ae['n']}, referans içinde "
-                f"{r_err['k']}/{r_err['n']}. ")
-    di = hc["delta_isaret"]
-    ctrl += (f"(ii) Model, eleman ile paraloğuna neredeyse aynı skoru veriyor (Pearson r = {tr(hc['eleman_paralog_skor_r'])}); skor farkının "
-             f"yönü gözlenen farkla yalnızca {di['k']}/{di['n']} çiftte uyumlu (işaret testi p = {tr(di['p'])}). "
-             f"(iii) Lokus ezberleyemeyecek kadar basit olan 6-mer modeli de aynı davranışı gösteriyor "
-             f"(T = {tr(hk['T'])}, {hk['k']}/{hk['n']}).")
-    reg_txt = (f"Karıştırıcılar kontrol edilince özdeşliğin doğru tahmine etkisi: %10 özdeşlik artışı başına OR = "
-               f"{tr(reg['or_per_10pct'])} [{tr(reg['ci'][0])}; {tr(reg['ci'][1])}], p = {tr(reg['p'], 3)} (n = {reg['n']})."
-               if "or_per_10pct" in reg else "Karıştırıcı regresyonu kestirilemedi.")
-    h2 = M["H2"].get("hata~TE (tum)")
-    h2p = M["H2"].get("kacirma~TE (pozitifler)")
-    h2d = M["H2"].get("hata~ıraksama üçte birlikleri")
+    # ------------------------------------------------------------ (a) etiketler
+    bi, ba, eu = R["bireyici_hap1_hap2"], R["bireylerarasi"], X["etiket_uyumu"]
+    rel_txt = (f"Aynı bireyin iki haplotipi, {n(bi['n'])} lokusta %{tr(bi['uyum'] * 100, 1)} oranında aynı etiketi taşıyor (Cohen κ = {tr(bi['kappa'])}); "
+               f"farklı bireyler arasında κ = {tr(ba['kappa'])} (n = {n(ba['n'])}). Bu yüksek oranın çoğu kapalı–kapalı çiftlerden geliyor "
+               f"({n(eu['kapali_kapali'])}). En az bir haplotipte açık görünen {eu['acik_acik'] + eu['uyusmayan']} lokusun yalnızca "
+               f"%{pct(eu['acik_acik'], eu['acik_acik'] + eu['uyusmayan'])}'ı iki haplotipte de açık: kapalı etiketler güvenilir, açık etiketler orta düzeyde.")
+
+    # ------------------------------------------------------------ (c) H1b
+    disc_A, disc_B = hq["kacirma_vs_A"], hq["kacirma_vs_B"]
+    h1b_box = (f"C katmanındaki {H['n_pairs']} çiftin {H['n_discordant']}'i uyuşmuyor; hepsi aynı yönde (eleman açık, paralog kapalı). "
+               f"ChromBPNet'in ikili tahmini bunların {hc['k']}'unda paraloğun etiketiyle örtüşüyor: T = {tr(hc['T'])}, "
+               f"Wilson %95 GA {iv(hc['wilson'])}, kesin binom testi (0,5'e karşı) p {pf(hc['p'])}."
+               if hc["n"] >= 20 else
+               f"C katmanındaki {H['n_pairs']} çiftin {H['n_discordant']}'i uyuşmuyor; ön kayıtlı alt sınır (20) altında olduğu için sonuç belirsiz "
+               f"(T = {tr(hc['T'])}, {hc['k']}/{hc['n']}).")
+    rob = ""
+    if G:
+        g1, g2 = G["H1b_ekleme_noktasi_yani_haric"], G["H1b_paralog_basina_tek_cift"]
+        rob = (f" Ekleme noktasının 10 kb yakınındaki paraloglar çıkarılınca {g1['k']}/{g1['n']}, aynı paraloğu paylaşan çiftler teke "
+               f"indirilince {g2['k']}/{g2['n']}.")
+    ctrl = (f"<b>Genel bir başarısızlık değil.</b> Tüm uyuşmayan çiftlerde eleman açık olduğu için T aslında bir kaçırma oranı. Bu oran "
+            f"({disc_A['C_uyusmayan']}), A katmanındaki açık elemanlardan ({disc_A['diger']}; Fisher kesin testi p {pf(disc_A['fisher_p'])}) ve "
+            f"B katmanından ({disc_B['diger']}; p {pf(disc_B['fisher_p'])}) belirgin biçimde yüksek.{rob}"
+            f"<br><b>Ama üç açıklama birbirinden ayrılamıyor.</b> "
+            f"(1) <i>Dizi aynı:</i> model eleman ile paraloğuna neredeyse aynı skoru veriyor (Pearson r = {tr(hc['eleman_paralog_skor_r'])}); "
+            f"{hq['n']} çiftin {hq['te'].get('SVA/Retroposon', 0)}'si SVA ve {hq['hit_ge100']}'inin GRCh38'de 100'den fazla kopyası var, yani "
+            f"“paralog” tek bir kopya değil, bir aile. Lokus ezberleyemeyecek kadar basit 6-mer modeli de aynı sonucu veriyor "
+            f"({hk['k']}/{hk['n']}); bu, lokus düzeyinde ezberi gereksiz kılıyor ama aile düzeyinde öğrenmeyi dışlamıyor. "
+            f"(2) <i>Etiket hatası:</i> bu {hq['n']} açık etiketin {hq['pct_le_27']}'i eşiğin hemen üstünde (≤ %27) ve "
+            f"{hq['tek_gozlemde_acik']}'si tek bir gözleme dayanıyor; paraloğu da açık olan çiftlerde medyan %{tr(hq['medyan_pct_uyusan_acik'], 0)}. "
+            f"(3) <i>Ezber.</i>")
+
+    # ------------------------------------------------------------ dusus nereden geliyor (inceleme sonrasi)
+    def crow(name, d):
+        a, b, f = d["referans_disi"], d["referans_ici"], d["fark"]
+        return (f"<tr><td>{name}</td><td>{tr(a['auroc'])} {iv(a['ci'])}<br><span class='small'>{a['n_pos']} / {a['n_neg']}</span></td>"
+                f"<td>{tr(b['auroc'])}</td><td>{tr(f['fark'])} {iv(f['ci'])}</td></tr>")
+    s_nr, s_r, s_f = lab["referans_disi"]["auroc_guclu_pozitif"], lab["referans_ici"]["auroc_guclu_pozitif"], lab["fark_guclu_pozitif"]
+    why_rows = (crow("LINE, SINE ve LTR kökenli", cls["LINE+SINE+LTR"]) +
+                crow("Diğer: satellit, basit tekrar, SVA, tekrar dışı", cls["diger (satellit, basit tekrar, SVA, TE disi...)"]) +
+                f"<tr><td>Yalnızca güçlü açık etiketler (≥ %40)</td><td>{tr(s_nr['auroc'])} {iv(s_nr['ci'])}<br><span class='small'>{s_nr['n_pos']} / {s_nr['n_neg']}</span></td>"
+                f"<td>{tr(s_r['auroc'])}</td><td>{tr(s_f['fark'])} {iv(s_f['ci'])}</td></tr>")
+    comp = cls["bilesim"]
+    share = lambda d: sum(d.get(k, 0) for k in ("LINE", "SINE", "LTR"))
+    why_txt = (f"Kontrol bölgelerinin %{tr(100 * share(comp['referans_ici']), 0)}'i LINE, SINE ya da LTR; referans dışı elemanlarda bu pay "
+               f"%{tr(100 * share(comp['referans_disi']), 0)}, satellit payı ise %{tr(100 * comp['referans_disi'].get('Satellite', 0), 0)}. "
+               f"Referans dışı açık etiketlerin %{tr(100 * lab['referans_disi']['pct_lt30'], 0)}'ü eşiğe yakın (&lt; %30); kontrolde %{tr(100 * lab['referans_ici']['pct_lt30'], 0)}.")
+
+    # ------------------------------------------------------------ H2 + motif (kisa)
+    h2 = M["H2"].get("hata~TE (tum)"); yk = X["yakalama_sinif_n10"]
     h2_txt = ""
     if h2:
-        srt = sorted(h2["tablo"].items(), key=lambda kv: kv[1]["dogru_ya_da_yakalanan"] / kv[1]["n"])
-        fmt = lambda kv: f"{kv[0]} %{tr(100 * kv[1]['dogru_ya_da_yakalanan'] / kv[1]['n'], 0)} ({kv[1]['dogru_ya_da_yakalanan']}/{kv[1]['n']})"
-        h2_txt = ("Referans dışı elemanlarda ikili tahmin doğruluğu tekrar sınıfına göre değişiyor (ki-kare; Benjamini–Hochberg q %s). " % qf(h2["q"]) +
-                  "En düşük: " + "; ".join(fmt(kv) for kv in srt[:2]) + ". En yüksek: " + "; ".join(fmt(kv) for kv in srt[-2:][::-1]) + ".")
-        if h2p:
-            h2_txt += (f" Yalnızca açık elemanlara bakıldığında sınıflar arası fark istatistiksel olarak gösterilemedi (q = {tr(h2p['q'])}); "
-                       "sınıf etkisinin bir kısmı açık/kapalı oranlarının farklı olmasından gelebilir.")
-        if h2d:
-            h2_txt += f" Tekrar yaşı (RepeatMasker ıraksaması üçte birlikleri) ile doğruluk arasında ilişki bulunmadı (q = {tr(h2d['q'])})."
-    sg = M["duyarlilik_genis"]
-    sens_txt = (f"Duyarlılık (birincil + genişletilmiş küme): ChromBPNet AUROC A/B/C = {tr(sg['A']['chrombpnet'])} / "
-                f"{tr(sg['B']['chrombpnet'])} / {tr(sg['C']['chrombpnet'])}; H1b T = {tr(sg['H1b_chrombpnet']['T'])} "
-                f"({sg['H1b_chrombpnet']['k']}/{sg['H1b_chrombpnet']['n']}).")
-    # --- kesifsel motif blogu
-    mot_html = ""
-    if os.path.exists("results/kesif_motif.json"):
-        K = json.load(open("results/kesif_motif.json", encoding="utf-8"))
+        h2_txt = (f"<b>Tekrar sınıfı (H2).</b> İkili tahmin doğruluğu sınıflar arasında farklı (ki-kare, Benjamini–Hochberg q {pf(h2['q'])}). "
+                  f"Açık elemanları yakalama oranı: " + "; ".join(f"{k} {v}" for k, v in sorted(yk["tablo"].items(), key=lambda kv: eval(kv[1]))) +
+                  f" (en az 10 açık elemanı olan sınıflar; ki-kare p {pf(yk['chi2_p'])}, ön kayıtta yok). En zayıf sınıf SVA.")
+    mot_txt = ""
+    if K:
+        a, c0 = K["referans_disi_acik_lcl_motif_orani"], K["referans_disi_kapali_lcl_motif_orani"]
         hm = K["h2_motif"].get("referans disi | lcl_motif")
-        hr = K["h2_motif"].get("referans ici | lcl_motif")
-        a, b = K["referans_disi_acik_lcl_motif_orani"], K["referans_ici_acik_lcl_motif_orani"]
-        pct = lambda d: tr(100 * d["k"] / max(d["n"], 1), 0)
-        parts = [f"Açık referans dışı elemanların %{pct(a)} kadarı ({a['k']}/{a['n']}) merkezî 1 kb'sinde en az bir LCL'ye özgü TF motifi "
-                 f"taşıyor (PU.1, IRF4/8, NF-κB, EBF1, RUNX3, AP-1, OCT2); referans içi açık bölgelerde bu oran %{pct(b)} ({b['k']}/{b['n']})."]
-        if hm:
-            parts.append(f"ChromBPNet'in referans dışı açık elemanları doğru tahmin etme oranı motif varsa {hm['yakalama_motif_var']}, "
-                         f"yoksa {hm['yakalama_motif_yok']} (Fisher kesin testi, q {qf(hm['q'])}).")
-        if hr:
-            parts.append(f"Referans içinde aynı oranlar {hr['yakalama_motif_var']} ve {hr['yakalama_motif_yok']}. "
-                         "Modelin referans dışında kaçırdığı açık elemanlar, çoğunlukla tanıdığı motifleri taşımayanlar.")
-        mot_html = ('<section><h2>Keşifsel: motifler <span class="tag">ön kayıtta yok</span></h2><p>' + " ".join(parts) +
-                    '</p><p class="small">JASPAR matrisleri, ampirik p ≈ 10⁻⁴ eşiği. Bu analiz sonuçlar görüldükten sonra eklendi; doğrulama değil, hipotez üretme amaçlıdır.</p></section>')
+        mot_txt = (f"<b>Motifler (keşifsel, ön kayıtta yok).</b> Lenfoblastoid hücrelerle ilişkili transkripsiyon faktörü motiflerinden "
+                   f"(PU.1, IRF4/8, NF-κB, EBF1, RUNX3, AP-1, OCT2) en az birini taşıma oranı açık referans dışı elemanlarda %{pct(a['k'], a['n'])}, "
+                   f"kapalılarda %{pct(c0['k'], c0['n'])}; zenginleşme zayıf." +
+                   (f" Model, motif taşıyan açık elemanların {hm['yakalama_motif_var']}'ini, taşımayanların {hm['yakalama_motif_yok']}'sini yakalıyor; "
+                    "ancak motifsiz elemanlar aynı zamanda daha zayıf etiketli ve SVA ağırlıklı olduğu için bu ilişki nedensel okunamaz." if hm else ""))
 
-    # --- cikarimlar: her cumle bir olcume ve guven araligina dayanir; kosullar sayilardan okunur
+    # ------------------------------------------------------------ cikarimlar
     take = []
-    PR = P["R"]["chrombpnet"]
-    worse = [s for s in ("A", "B", "C") if P[s]["chrombpnet"].get("d_auroc_karar") == "fark var" and P[s]["chrombpnet"]["d_auroc"] < 0]
-    dtxt = "; ".join(f"{s}: {tr(P[s]['chrombpnet']['d_auroc'])} [{tr(P[s]['chrombpnet']['d_auroc_ci'][0])}; {tr(P[s]['chrombpnet']['d_auroc_ci'][1])}]" for s in ("A", "B", "C"))
-    if worse:
-        take.append(f"<b>ChromBPNet, referansta bulunmayan dizilerde belirgin biçimde daha zayıf.</b> Aynı bireylerin referans içi "
-                    f"kontrol bölgelerinde AUROC {tr(PR['auroc'])} [{tr(PR['auroc_ci'][0])}; {tr(PR['auroc_ci'][1])}] iken referans dışı elemanlarda "
-                    f"{tr(P['A']['chrombpnet']['auroc'])} (A), {tr(P['B']['chrombpnet']['auroc'])} (B) ve {tr(P['C']['chrombpnet']['auroc'])} (C). "
-                    f"ΔAUROC — {dtxt}; %95 bootstrap aralıkları {', '.join(worse)} katman{'lar' if len(worse) > 1 else ''}ında sıfırı dışlıyor. "
-                    "Kontrol bölgeleri tekrar içeriği bakımından eşleştirilmediği için bu fark, \"referansta olmamak\" ile "
-                    "\"tekrar dizisi olmak\" etkilerinin toplamıdır; ikisini bu tasarım ayıramaz.")
+    core, oth = cls["LINE+SINE+LTR"], cls["diger (satellit, basit tekrar, SVA, TE disi...)"]
+    worse = [s for s in ("A", "B", "C") if P[s]["chrombpnet"]["d_auroc_ci"][1] < 0]
+    if worse and core["fark"]["ci"][0] <= 0 <= core["fark"]["ci"][1] and oth["fark"]["ci"][1] < 0:
+        take.append(f"<b>ChromBPNet referans dışı elemanlarda toplamda daha düşük başarı gösteriyor, ama düşüş her dizi türünde görülmüyor.</b> "
+                    f"AUROC kontrol bölgelerinde {tr(PR['auroc'])}, referans dışı katmanlarda {tr(P['A']['chrombpnet']['auroc'])} / "
+                    f"{tr(P['B']['chrombpnet']['auroc'])} / {tr(P['C']['chrombpnet']['auroc'])} (A / B / C). LINE, SINE ve LTR kökenli eklemelerde "
+                    f"başarı kontrolle aynı düzeyde ({tr(core['referans_disi']['auroc'])}; fark {tr(core['fark']['fark'])} {iv(core['fark']['ci'])}). "
+                    f"Düşüş satellit, basit tekrar, SVA ve tekrar dışı dizilerde toplanıyor ({tr(oth['referans_disi']['auroc'])} {iv(oth['referans_disi']['ci'])}).")
+    elif worse:
+        take.append(f"<b>ChromBPNet referans dışı elemanlarda daha düşük başarı gösteriyor.</b> AUROC kontrol bölgelerinde {tr(PR['auroc'])}, "
+                    f"referans dışı katmanlarda {tr(P['A']['chrombpnet']['auroc'])} / {tr(P['B']['chrombpnet']['auroc'])} / {tr(P['C']['chrombpnet']['auroc'])}.")
     else:
-        take.append(f"<b>Referans dışı elemanlarda referans içine göre güvenilir bir düşüş gösterilemedi.</b> ΔAUROC — {dtxt}; aralıklar sıfırı kapsıyor.")
-    if "or_per_10pct" in reg:
-        rtxt = f"%10 özdeşlik artışı başına OR = {tr(reg['or_per_10pct'])} [{tr(reg['ci'][0])}; {tr(reg['ci'][1])}], p = {tr(reg['p'])}, n = {reg['n']}"
-        if reg["ci"][1] < 1:
-            take.append(f"<b>H1'in öngördüğü yönün tersi gözlendi.</b> Tekrar sınıfı, yaş, derinlik, GC ve uzunluk kontrol edildiğinde paraloğa benzerlik arttıkça doğru tahmin olasılığı düşüyor ({rtxt}).")
-        elif reg["ci"][0] > 1:
-            take.append(f"<b>Sonuç H1 ile uyumlu.</b> Karıştırıcılar kontrol edildiğinde paraloğa benzerlik arttıkça doğru tahmin olasılığı artıyor ({rtxt}).")
-        else:
-            take.append(f"<b>Başarının paralog benzerliğiyle azaldığına dair kanıt bulamadık (H1 desteklenmedi).</b> Tekrar sınıfı, yaş, derinlik, GC ve "
-                        f"uzunluk kontrol edildiğinde özdeşliğin etkisi sıfırdan ayırt edilemiyor ({rtxt}). Referansa hiç benzemeyen A katmanı, "
-                        f"neredeyse aynısı referansta bulunan C katmanından daha kötü değil. B katmanında açık eleman sayısı ({P['B']['n_pos']}) "
-                        "güvenilir bir kestirim için yetersiz.")
+        take.append("<b>Referans dışı elemanlarda kontrol bölgelerine göre güvenilir bir düşüş gösterilemedi.</b>")
+    if s_f["ci"][1] < 0 and abs(s_f["fark"]) < abs(P["A"]["chrombpnet"]["auroc"] - PR["auroc"]):
+        take.append(f"<b>Farkın bir bölümü etiket gürültüsüyle açıklanabilir.</b> Yalnızca güçlü açık etiketler (fiberlerin ≥ %40'ı erişilebilir) "
+                    f"kullanıldığında fark {tr(s_f['fark'])} {iv(s_f['ci'])} düzeyine iniyor ({tr(s_nr['auroc'])} ve {tr(s_r['auroc'])}); "
+                    f"ancak bu alt kümede yalnızca {s_nr['n_pos']} açık eleman var.")
+    ac = X["A_eksi_C"]
+    if "or_per_10pct" in reg and reg["ci"][0] <= 1 <= reg["ci"][1]:
+        take.append(f"<b>Özdeşlik azaldıkça başarının düştüğünü (H1) gösteremedik; dışlayamadık da.</b> {reg_txt}. A ile C katmanı arasındaki "
+                    f"AUROC farkı {tr(ac['fark'])} {iv(ac['ci'])}." +
+                    (f" GRCh38'de hiç eşleşmesi olmayan {G['regresyon']['eslesmesiz_n']} eleman çıkarıldığında OR "
+                     f"{tr(G['regresyon']['eslesmesizler_haric']['or_per_10'])} {iv(G['regresyon']['eslesmesizler_haric']['ci'])}."
+                     if G and "or_per_10" in G["regresyon"].get("eslesmesizler_haric", {}) else "") +
+                    " Aralıklar, H1 yönünde orta büyüklükte bir etkiyle de bağdaşıyor.")
+    elif "or_per_10pct" in reg:
+        take.append(f"<b>Özdeşliğin düzeltilmiş etkisi ({'H1 ile uyumlu' if reg['ci'][0] > 1 else 'H1 ile ters yönde'}).</b> {reg_txt}.")
     if hc["n"] >= 20 and hc["p"] < 0.05 and hc["T"] > 0.5:
-        take.append(f"<b>Ön kayıtlı birincil test anlamlı, ancak bulgu \"ezber\" olarak yorumlanamaz.</b> Uyuşmayan çiftlerde ChromBPNet tahmini "
-                    f"{hc['k']}/{hc['n']} kez paraloğun etiketiyle örtüşüyor (T = {tr(hc['T'])}; Wilson %95 GA {tr(hc['wilson'][0])}–{tr(hc['wilson'][1])}; "
-                    f"kesin binom p {qf(hc['p'])}). Fakat model iki kopyaya zaten aynı skoru veriyor "
-                    f"(r = {tr(hc['eleman_paralog_skor_r'])}) ve ezber kapasitesi olmayan 6-mer modeli de aynı sonucu üretiyor "
-                    f"(T = {tr(hk['T'])}). En yalın açıklama: bu kopyaları açık ya da kapalı yapan bilgi 2 kb'lik dizinin içinde değil; "
-                    "kromatin bağlamı ya da metilasyon gibi dizi dışı etkenler aday.")
-    elif hc["n"] >= 20 and hc["p"] < 0.05:
-        take.append(f"<b>Birincil test: model gözlenen kopyayı izliyor.</b> T = {tr(hc['T'])} ({hc['k']}/{hc['n']}; Wilson %95 GA "
-                    f"{tr(hc['wilson'][0])}–{tr(hc['wilson'][1])}; p = {('%.4f' % hc['p']).replace('.', ',')}); ezber hipotezi desteklenmedi.")
+        take.append(f"<b>Ezber testinde (H1b) model, uyuşmayan çiftlerin {hc['k']}/{hc['n']}'inde paraloğun etiketini veriyor; bu, ezberi kanıtlamıyor.</b> "
+                    "Sonuç genel bir başarısızlıkla açıklanamıyor, ama dizi özdeşliği, aile düzeyinde öğrenme ve hatalı açık etiketler de aynı tabloyu "
+                    "üretir. Ön kayda göre bağlayıcı test 10 bireyli analizdir; bu, ara analizdir.")
     else:
-        take.append(f"<b>Birincil test sonuçsuz.</b> Uyuşmayan çift sayısı {hc['n']}; T = {tr(hc['T'])} ({hc['k']}/{hc['n']}), p = {tr(hc['p'], 3)}. "
-                    "Ön kayıtlı kurala göre karar verilemiyor.")
+        take.append(f"<b>Ezber testi (H1b) sonuçsuz.</b> T = {tr(hc['T'])} ({hc['k']}/{hc['n']}), p {pf(hc['p'])}.")
+    g_nr = gcb["referans_disi"]
+    if g_nr["gc"]["ci"][0] > g_nr["chrombpnet"]:
+        take.append(f"<b>Beklenmedik bir gözlem:</b> referans dışında tek başına GC oranı (AUROC {tr(g_nr['gc']['auroc'])} {iv(g_nr['gc']['ci'])}) "
+                    f"iki modelden de iyi ayırıyor (ChromBPNet {tr(g_nr['chrombpnet'])}, 6-mer {tr(g_nr['kmer'])}). Bunun biyolojik mi yoksa "
+                    "ölçüm kaynaklı mı olduğunu bilmiyoruz.")
     take_html = "".join(f"<li>{t}</li>" for t in take)
-
-    bi, ba = R["bireyici_hap1_hap2"], R["bireylerarasi"]
-    rel_txt = f"Aynı bireyin iki haplotipi arasında etiket uyumu %{tr(bi['uyum'] * 100, 1)} (κ = {tr(bi['kappa'])}, n = {n(bi['n'])})"
-    if ba["n"]:
-        rel_txt += f"; farklı bireyler arasında %{tr(ba['uyum'] * 100, 1)} (κ = {tr(ba['kappa'])}, n = {n(ba['n'])})"
-    rel_txt += "."
+    dp = X["derinlik"]
 
     html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Afiş — pangenom erişilebilirlik</title>
 <style>
-@page {{ size: 841mm 594mm; margin: 0; }}
-html {{ zoom: 0.707; }}  /* tasarim A0 olcusunde; A1 icin dogrusal 1/sqrt(2) olcek */
+@page {{ size: 1189mm 841mm; margin: 0; }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; width: 1189mm; height: 838mm; font-family: "Segoe UI", Arial, sans-serif; color: #191919; background: #fff;
-       font-size: 8.9mm; line-height: 1.38; position: relative; overflow: hidden; }}
-header {{ background: #0e3d7e; color: #fff; padding: 12mm 24mm 10mm; display: flex; align-items: center; gap: 16mm; }}
+       font-size: 8.5mm; line-height: 1.38; position: relative; overflow: hidden; }}
+header {{ background: #0e3d7e; color: #fff; padding: 10mm 24mm 9mm; display: flex; align-items: center; gap: 16mm; }}
 header .txt {{ flex: 1; }}
-header h1 {{ font-size: 22mm; line-height: 1.08; margin: 0 0 4mm; font-weight: 700; letter-spacing: -0.3mm; }}
+header h1 {{ font-size: 21mm; line-height: 1.08; margin: 0 0 4mm; font-weight: 700; letter-spacing: -0.3mm; }}
 header .sub {{ font-size: 8.6mm; opacity: .92; }}
 header .who {{ font-size: 8mm; margin-top: 3mm; }}
 .logos {{ display: flex; gap: 8mm; }}
-.logos div {{ background: #fff; border-radius: 50%; width: 62mm; height: 62mm; display: flex; align-items: center; justify-content: center; }}
-.logos img {{ width: 54mm; height: 54mm; object-fit: contain; }}
+.logos div {{ background: #fff; border-radius: 50%; width: 58mm; height: 58mm; display: flex; align-items: center; justify-content: center; }}
+.logos img {{ width: 50mm; height: 50mm; object-fit: contain; }}
 .badge {{ display: inline-block; background: #f2a600; color: #0b0b0b; font-weight: 700; padding: 1.2mm 4mm; border-radius: 2mm;
           font-size: 7mm; margin-left: 4mm; vertical-align: middle; }}
-main {{ display: grid; grid-template-columns: 0.92fr 1.12fr 1.08fr 1.08fr; gap: 11mm; padding: 9mm 24mm 0; }}
-section {{ margin-bottom: 8mm; }}
-h2 {{ font-size: 12.5mm; margin: 0 0 2.6mm; color: #0e3d7e; border-bottom: 0.7mm solid #257de0; padding-bottom: 1mm; }}
-p {{ margin: 0 0 2.6mm; }} ul, ol {{ margin: 0 0 2.6mm; padding-left: 7mm; }} li {{ margin-bottom: 1.1mm; }}
-.box {{ background: #eef5fe; border-left: 2mm solid #257de0; padding: 3.5mm 5mm; border-radius: 1.5mm; }}
-.key {{ background: #fff6e0; border-left: 2mm solid #f2a600; padding: 3.5mm 5mm; border-radius: 1.5mm; }}
+main {{ display: grid; grid-template-columns: 1fr 1.08fr 1.1fr 1.1fr; gap: 10mm; padding: 8mm 24mm 0; }}
+main > div {{ min-width: 0; }}
+section {{ margin-bottom: 6mm; }}
+h2 {{ font-size: 12mm; margin: 0 0 2.4mm; color: #0e3d7e; border-bottom: 0.7mm solid #257de0; padding-bottom: 1mm; }}
+p {{ margin: 0 0 2.4mm; }} ul, ol {{ margin: 0 0 2.4mm; padding-left: 7mm; }} li {{ margin-bottom: 1.4mm; }}
+.box {{ background: #eef5fe; border-left: 2mm solid #257de0; padding: 3mm 5mm; border-radius: 1.5mm; }}
+.key {{ background: #fff6e0; border-left: 2mm solid #f2a600; padding: 3mm 5mm; border-radius: 1.5mm; }}
 .fig img {{ width: 100%; display: block; }}
-.fig .cap {{ font-size: 7.3mm; color: #444; margin-top: 1.5mm; }}
-.tag {{ font-size: 5.6mm; background: #e7e7e7; color: #444; padding: 0.6mm 2.5mm; border-radius: 1.5mm; font-weight: 400; vertical-align: middle; }}
+.cap {{ font-size: 7.1mm; color: #444; margin-top: 1.5mm; }}
+.tag {{ font-size: 5.4mm; background: #e7e7e7; color: #444; padding: 0.6mm 2.5mm; border-radius: 1.5mm; font-weight: 400; vertical-align: middle; white-space: nowrap; }}
 .missing {{ border: 0.6mm dashed #c2c2c2; color: #666; padding: 16mm; text-align: center; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 7.1mm; }}
-th, td {{ border-bottom: 0.3mm solid #e0e0e0; padding: 1.1mm 1.6mm; text-align: left; vertical-align: top; }}
+table {{ border-collapse: collapse; width: 100%; font-size: 7mm; }}
+th, td {{ border-bottom: 0.3mm solid #e0e0e0; padding: 1mm 1.5mm; text-align: left; vertical-align: top; }}
 th {{ background: #f3f3f3; }}
-.flow {{ display: flex; flex-direction: column; gap: 1.5mm; }}
-.flow div {{ background: #f6f6f6; border: 0.4mm solid #d6d6d6; border-radius: 1.5mm; padding: 1.8mm 3.5mm; }}
-.flow div b {{ color: #0e3d7e; }}
-.small {{ font-size: 7.5mm; color: #444; }}
-footer {{ position: absolute; bottom: 6mm; left: 24mm; right: 24mm; font-size: 4.8mm; color: #555; border-top: 0.4mm solid #ccc; padding-top: 2mm; }}
+.steps td:first-child, .steps th:first-child {{ width: 6mm; color: #0e3d7e; font-weight: 700; }}
+.steps td:nth-child(2) {{ font-weight: 600; width: 22%; }}
+.steps td:nth-child(4) {{ width: 27%; }}
+.small {{ font-size: 7.1mm; color: #444; }}
+footer {{ position: absolute; bottom: 5mm; left: 24mm; right: 24mm; font-size: 4.7mm; color: #555; border-top: 0.4mm solid #ccc; padding-top: 1.6mm; }}
 </style></head><body>
 <header>
 <div class="txt">
-<h1>Referansta eğitilmiş kromatin modelleri pangenomu görebiliyor mu?</h1>
+<h1>Referans genomla eğitilen kromatin modelleri pangenomu görebiliyor mu?</h1>
 <div class="sub">GRCh38'de bulunmayan dizilerde ChromBPNet'in erişilebilirlik tahmini, tek molekül Fiber-seq ölçümüyle karşılaştırıldı
 <span class="badge">{status}</span></div>
 <div class="who">Ada Günay Yıldız (Moleküler Biyoloji ve Genetik) · Serdar Ulaş Budak (Bilgisayar Mühendisliği) — Yıldız Teknik Üniversitesi</div>
@@ -209,98 +241,130 @@ footer {{ position: absolute; bottom: 6mm; left: 24mm; right: 24mm; font-size: 4
 <main>
 <div>
 <section><h2>Soru</h2>
-<p>İnsan pangenomu (HPRC sürüm 2), referans genom GRCh38'de hiç bulunmayan binlerce DNA parçası içeriyor ve bunların bir kısmı
-hücrede "açık" (düzenleyici olmaya aday). Diziden kromatin erişilebilirliği tahmin eden derin modeller ise yalnızca
-referans genomda eğitiliyor.</p>
-<div class="box"><b>Model, hiç görmediği bu dizilerde de çalışıyor mu — yoksa referansta gördüğü benzer kopyayı mı
-"hatırlıyor"?</b></div></section>
+<p>İnsan pangenomu (HPRC sürüm 2), referans genom GRCh38'de hiç bulunmayan binlerce DNA parçası içeriyor. Bunların bir kısmı hücrede
+"açık", yani erişilebilir durumda; düzenleyici bölge adayı. Diziden kromatin erişilebilirliğini tahmin eden derin öğrenme modelleri ise
+yalnızca referans genomla eğitiliyor.</p>
+<div class="box"><b>Model, hiç görmediği bu dizilerde de işe yarıyor mu, yoksa referansta gördüğü benzer kopyayı mı "hatırlıyor"?</b></div></section>
 
 <section><h2>Veri</h2>
 <ul>
-<li><b>{nb} birey</b> ({", ".join(C["bireyler"])}), lenfoblastoid hücre; HPRC epigenom kovası (açık veri).</li>
-<li><b>Ölçüm:</b> PacBio Fiber-seq — her DNA molekülünde açık bölgeler (FIRE). Haplotip başına medyan derinlik ≈ 16 fiber.</li>
-<li><b>Referans dışı eleman:</b> haplotip assembly'sinde GRCh38'e hizalanmayan temiz ekleme (250 bp – 50 kb).
-{n(C["nonref_gozlem"])} gözlem → {n(C["nonref_lokus"])} lokus.</li>
-<li><b>Model:</b> ChromBPNet, GM12878 ATAC-seq (ENCODE ENCSR637XSC, fold 0), yalnızca çıkarım, CPU.</li>
+<li><b>{nb} birey</b> ({", ".join(C["bireyler"])}); lenfoblastoid hücre hattı (LCL). HPRC epigenom veri deposu, açık erişimli.</li>
+<li><b>Ölçüm:</b> PacBio Fiber-seq; her DNA molekülünde (fiber) açık bölgeler ayrı ayrı görülür. Haplotip başına medyan derinlik
+{tr(dp["medyan_tum_gozlem"], 0)} fiber; gözlemlerin %{tr(100 * dp["bilinmiyor_orani"], 0)}'sı derinlik ya da belirsizlik nedeniyle etiketlenemedi.</li>
+<li><b>Model:</b> GM12878 ATAC-seq verisiyle eğitilmiş hazır ChromBPNet (ENCODE ENCSR637XSC, fold 0); yeniden eğitilmedi.</li>
 </ul></section>
 
 <section><h2>Yöntem</h2>
-<div class="flow">
-<div><b>1 · Etiket.</b> Açık: tepe noktasında fiberlerin ≥ %25'i erişilebilir (≥ 3 fiber). Kapalı: hiçbir noktada 1'den fazla FIRE fiberi yok. Derinlik ≥ 10.</div>
-<div><b>2 · Süzme.</b> Etiketli {n(C["lokus_etiketli"])} lokus → segmental duplikasyon dışı {n(C["lokus_sd_disi"])} → pencerenin yarısından fazlası referans dışı: <b>{n(C["birincil_lokus"])} lokus</b> ({n(C["birincil_etiket"].get("pos", 0))} açık).</div>
-<div><b>3 · Girdi.</b> Tepe ± 1.057 bp, <i>haplotipin kendi dizisinden</i>; referans flankı yok.</div>
-<div><b>4 · Benzerlik katmanı.</b> Pencerenin merkezî 1 kb'si GRCh38'e megablast ile hizalanır: A (eşleşme yok / &lt;%80), B (%80–95), C (&gt;%95).</div>
-<div><b>5 · Karşılaştırma.</b> Aynı bireylerin referans <i>içi</i> kontrol aralıkları (modelin test kromozomları chr1/3/6) taban çizgisidir.</div>
-<div><b>6 · Ezber testi (H1b).</b> &gt;%95 özdeş çiftlerde eleman ile referans paraloğunun durumu uyuşmuyorsa model hangisini izliyor?</div>
-</div></section>
+<table class="steps">
+<tr><th>#</th><th>Adım</th><th>Ne yapıldı</th><th>Çıktı</th></tr>
+<tr><td>1</td><td>Referans dışı dizileri bul</td><td>Haplotip–GRCh38 hizalama bloklarının örtmediği, iki yanı aynı kromozoma oturan 250 bp – 50 kb'lik eklemeler; aynı noktadaki gözlemler tek lokusta birleştirildi</td><td>{n(C["nonref_gozlem"])} gözlem, {n(C["nonref_lokus"])} lokus</td></tr>
+<tr><td>2</td><td>Açık / kapalı etiketi</td><td>Tepe noktasında fiberlerin ≥ %25'i erişilebilir (en az 3 fiber) → açık; hiçbir noktada birden fazla erişilebilir fiber yok → kapalı; derinlik ≥ 10</td><td>{n(C["lokus_etiketli"])} etiketli lokus</td></tr>
+<tr><td>3</td><td>Süzme</td><td>Ekleme noktası segmental duplikasyon dışında; model penceresinin yarısından fazlası referans dışı (fiilen ≥ {n(X["birincil_uzunluk_min"])} bp'lik eklemeler)</td><td>{n(C["birincil_lokus"])} lokus: {n(C["birincil_etiket"].get("pos", 0))} açık, {n(C["birincil_etiket"].get("neg", 0))} kapalı</td></tr>
+<tr><td>4</td><td>Alt örnekleme</td><td>Hesaplama bütçesi nedeniyle kapalı lokuslardan rastgele 4 : 1 oranında seçim (sabit tohum)</td><td>{n(P["A"]["n_pos"] + P["B"]["n_pos"] + P["C"]["n_pos"])} açık, {n(P["A"]["n_neg"] + P["B"]["n_neg"] + P["C"]["n_neg"])} kapalı eleman</td></tr>
+<tr><td>5</td><td>Model girdisi</td><td>Açıkta tepe, kapalıda aralık ortası ± 1.057 bp; haplotipin kendi dizisinden</td><td>2.114 bp'lik pencere</td></tr>
+<tr><td>6</td><td>Benzerlik katmanı</td><td>Pencerenin merkezindeki 1 kb megablast ile GRCh38'e hizalandı; en yüksek özdeşlikli kopya "paralog" sayıldı</td><td>A: eşleşme yok ya da &lt; %80 · B: %80–95 · C: &gt; %95</td></tr>
+<tr><td>7</td><td>Tahmin</td><td>ChromBPNet; karşılaştırma için 6-mer lojistik regresyon ve yalnızca GC oranı</td><td>Pencere başına skor</td></tr>
+<tr><td>8</td><td>Kontrol</td><td>Aynı bireylerin referans <i>içi</i>, uzunluğu eşleştirilmiş bölgeleri (modelin test kromozomları: chr1, chr3, chr6)</td><td>{n(P["R"]["n_pos"])} açık, {n(P["R"]["n_neg"])} kapalı</td></tr>
+<tr><td>9</td><td>Ezber testi (H1b)</td><td>C katmanında eleman ile paraloğunun durumu uyuşmuyorsa model hangisinin etiketini veriyor?</td><td>T oranı; kesin binom testi</td></tr>
+</table></section>
 
-<section><h2>Ön kayıt</h2>
-<p>Tüm kurallar, eşikler ve tek birincil test, <b>hiçbir model skoru üretilmeden önce</b> Git etiketi
-<code>prereg-v1</code> ile zaman damgalandı (2 Aralık 2026). El kitabına göre 10 sapma belgede gerekçeleriyle kayıtlı
-(FIRE peak dosyası yerine izlerden etiket; minimap2/nhmmer yerine megablast; gkm-SVM yerine 6-mer lojistik regresyon;
-AlphaGenome, motif ve m6A analizleri yok).</p>
-<p class="small">Kurulum kontrolü (yalnızca GRCh38): ENCODE peak'leri vs GC eşleşmeli arka plan, test kromozomları —
-ChromBPNet AUROC {tr(S["chrombpnet_auroc"])}, 6-mer {tr(S["kmer_auroc"])}.</p></section>
+<section><h2>Ön kayıt ve analizin durumu</h2>
+<p>Kurallar, eşikler ve tek birincil test, <b>hiçbir model skoru üretilmeden önce</b> yerel bir Git etiketiyle (<code>prereg-v1</code>,
+2 Aralık 2026) sabitlendi. Ön kayda göre bağlayıcı analiz 10 bireyle yapılacak; <b>bu afiş {nb} bireyli bir ara analizdir.</b>
+Kesim noktası, 2 bireyli bir ilk bakıştan sonra ve veri indirme hızına göre belirlendi. Proje planından sapmalar
+(FIRE tepe dosyası yerine sinyal izlerinden etiket, minimap2 yerine megablast, gkm-SVM yerine 6-mer regresyon) kayıtlıdır.</p>
+<p class="small">Kurulum kontrolü (yalnızca GRCh38): ENCODE tepeleri ile GC içeriği eşleştirilmiş arka plan arasında ChromBPNet AUROC
+{tr(S["chrombpnet_auroc"])}, 6-mer {tr(S["kmer_auroc"])}. AUROC: ROC eğrisi altındaki alan (0,5 = rastgele, 1 = kusursuz).</p></section>
 </div>
 
 <div>
 <section class="fig"><h2>(a) Etiketler güvenilir mi?</h2>{img("results/fig_a.png")}
-<div class="cap">{rel_txt} Açık gözlem oranı: referans dışı %{tr(R["acik_oran_nonref"] * 100, 1)}, referans içi kontrol %{tr(R["acik_oran_refin"] * 100, 1)}.</div></section>
+<div class="cap">{rel_txt}</div></section>
 
-<section class="fig"><h2>(b) Benzerlik azaldıkça başarı düşüyor mu? (H1)</h2>{img("results/fig_b.png")}
-<table><tr><th>Katman</th><th>açık / kapalı</th><th>ChromBPNet AUROC [%95 GA]</th><th>6-mer</th><th>Duyarlılık</th><th>ΔAUROC (katman − referans içi)</th></tr>{rows}</table>
-<div class="cap">* açık lokus sayısı &lt; 30: yetersiz n. Eşik: referans içi kontrolde Youden J. {reg_txt}</div></section>
+<section class="fig"><h2>(b) Özdeşlik azaldıkça başarı düşüyor mu? (H1)</h2>{img("results/fig_b.png")}
+<table><tr><th>Katman</th><th>açık / kapalı</th><th>ChromBPNet AUROC [%95 GA]</th><th>6-mer</th><th>GC</th><th>Yakalama</th><th>ΔAUROC (katman {MINUS} kontrol)</th></tr>{rows}</table>
+<div class="cap">GA: güven aralığı (lokus düzeyinde özyükleme, 1.000 tekrar). Yakalama: açık elemanların doğru tahmin edilen oranı (duyarlılık);
+eşik kontrol bölgelerinde Youden J ile seçildi. * Açık eleman sayısı 30'un altında; kestirim güvenilir değil.</div></section>
+
+<section><h2>Düşüş nereden geliyor? <span class="tag">inceleme sonrası ek analiz</span></h2>
+<table><tr><th>Alt küme</th><th>Referans dışı AUROC [%95 GA]<br><span class="small">açık / kapalı</span></th><th>Kontrol</th><th>Fark [%95 GA]</th></tr>{why_rows}</table>
+<div class="cap">{why_txt}</div></section>
 </div>
 
 <div>
-<section class="fig"><h2>(c) Ezber testi: model hangi kopyayı izliyor? (H1b)</h2>{img("results/fig_c.png")}
-<div class="cap">Sol: uyuşmayan çiftlerde modelin ikili tahmininin <i>paraloğun</i> GM12878 ATAC etiketine eşit olma oranı; çizgi Wilson %95 GA.
+<section class="fig"><h2>(c) Ezber testi: model hangi kopyanın etiketini veriyor? (H1b)</h2>{img("results/fig_c.png")}
+<div class="cap">Sol: uyuşmayan çiftlerde modelin ikili tahmininin, paraloğun GM12878 ATAC etiketiyle örtüşme oranı (T); hata çubuğu Wilson %95 GA.
 Sağ: C katmanındaki her çift için eleman ve paralog dizisinin skoru; kesikli çizgiler karar eşiği.</div>
-<div class="key" style="margin-top:4mm"><b>Birincil test.</b> C katmanında {H["n_pairs"]} çift, {H["n_discordant"]} uyuşmayan
-({H["n_acik_eleman_kapali_paralog"]} eleman açık/paralog kapalı; {H["n_kapali_eleman_acik_paralog"]} tersi). {h1b_txt}</div>
-<p style="margin-top:3.5mm">{ctrl}</p></section>
+<div class="key" style="margin-top:3mm"><b>Birincil test (ara analiz).</b> {h1b_box}</div>
+<p style="margin-top:2.6mm">{ctrl}</p></section>
 
-<section><h2>Kör noktalar (H2)</h2><p>{h2_txt or "TE sınıfı analizi için yeterli n yok."}</p>
-<p class="small">{sens_txt} Değişken (bir bireyde açık, diğerinde kapalı) lokus: {M["degisken"]["n"]}; birincil analize girmedi.</p></section>
-{mot_html}
+<section><h2>Diğer bulgular</h2>
+<p>{h2_txt}</p>
+<p>{mot_txt}</p></section>
+
+<section><h2>Sınırlar</h2>
+<ul class="small">
+<li>Model GM12878 ATAC-seq ile eğitildi; etiketler başka bireylerin Fiber-seq ölçümü. Kontrol bölgeleri aynı uyumsuzluğu taşıdığı için karşılaştırma düzeyi olarak kullanıldı.</li>
+<li>Açık etiketler 3–4 fibere dayanabiliyor; kapalı etiket yalnızca ekleme aralığında denetlendi, pencerenin yan dizisi denetlenmedi.</li>
+<li>Özdeşliği &gt; %95 olan kopyalarda kısa okumalı ATAC-seq'in haritalanabilirliği düşük; "kapalı" görünen paralogların bir kısmı ölçülememiş olabilir.</li>
+<li>Yalnızca {nb} birey ve ≥ {n(X["birincil_uzunluk_min"])} bp'lik eklemeler. Segmental duplikasyon süzgeci ekleme noktasına göre; çok kopyalı diziler kümede kalıyor.</li>
+<li>"İnceleme sonrası" ve "keşifsel" işaretli analizler sonuçlar görüldükten sonra eklendi. Danışman onayı ve dış değerlendirme yok; ön kayıt etiketi yerel.</li>
+</ul></section>
 </div>
 
 <div>
 <section class="fig"><h2>(d) Örnek lokus</h2>{img("results/fig_d.png")}
-<div class="cap">Referansta olmayan bir eklemenin içinde, haplotip koordinatında Fiber-seq erişilebilirliği ve RepeatMasker anotasyonu.</div></section>
+<div class="cap">Referansta bulunmayan bir eklemenin içinde, haplotip koordinatında Fiber-seq erişilebilirliği ve RepeatMasker anotasyonu.</div></section>
 
 <section><h2>Ne öğrendik?</h2><div class="key"><ol style="margin:0">{take_html}</ol></div></section>
-
-<section><h2>Sınırlar</h2>
-<ul class="small">
-<li>Model GM12878 ATAC-seq ile eğitildi; etiketler başka bireylerin Fiber-seq ölçümü. Referans içi kontrol bu farkın tabanını verir.</li>
-<li>&gt;%95 özdeş kopyalarda kısa okuma ATAC haritalanabilirliği düşük: "kapalı paralog" kısmen ölçülememe olabilir.</li>
-<li>Dizi neredeyse aynıysa yalnızca diziye bakan model iki kopyayı ayıramaz; "paraloğu izlemek" tek başına ezber kanıtı değildir.</li>
-<li>{nb} birey; güven aralıkları geniş. Danışman onayı ve dış gözden geçirme yok.</li>
-</ul></section>
-
 <section><h2>Özgünlük ve sıradaki adımlar</h2>
-<p class="small">2 Aralık 2026 taramasında (bioRxiv / Europe PMC, sabit sorgu listesi) gerçek referans dışı pangenom eklemelerinde
-dizi→erişilebilirlik modelini ölçümle karşılaştıran bir çalışma bulunmadı; en yakınlar FiberTron (pangenom değerlendirmesi yok),
-hashFrag v2 (yalnızca referans içi ezber) ve Zhang ve ark. 2026 (400 ekleme, RNA çıktısı, ölçüm yok).</p>
+<p class="small">2 Aralık 2026'da bioRxiv ve Europe PMC'de sabit sorgu listesiyle yapılan taramada, gerçek referans dışı pangenom eklemelerinde
+diziden erişilebilirlik tahminini ölçümle karşılaştıran bir çalışma bulunmadı. En yakın çalışmalar: FiberTron (pangenom değerlendirmesi yok),
+hashFrag v2 (yalnızca referans içi ezber), Zhang ve ark. 2026 (400 ekleme, RNA çıktısı, ölçüm yok).</p>
 <ul class="small">
-<li>10 bireye, sonra 38 bireyin tamamına genişletme; B ve C katmanlarında yeterli n.</li>
-<li>Paralog etiketini Fiber-seq'ten almak (ATAC haritalanabilirlik sorununu kaldırır).</li>
-<li>AlphaGenome ve gkm-SVM; DeepSHAP ile kaçırılan elemanlarda motif çözümlemesi; KZFP kaçışı (H3).</li>
+<li>Örneklemi 10, sonra 38 bireye genişletmek; açık etiketi en az iki gözlemle doğrulamak.</li>
+<li>Kontrol bölgelerini tekrar sınıfına göre eşleştirmek; paralog etiketini de Fiber-seq'ten almak.</li>
+<li>AlphaGenome ve gkm-SVM ile karşılaştırmak; kaçırılan elemanlarda DeepSHAP ile motif analizi yapmak.</li>
 </ul></section>
 </div>
 </main>
-<footer>Veri: HPRC Release 2 epigenom (s3://hprc-epigenome), HPRC assembly'leri (s3://human-pangenomics), ENCODE ENCSR637XSC · Model: ChromBPNet (Pampari ve ark. 2024),
-kundajelab/encode-chrombpnet-ATAC-ENCSR637XSC-ENCSR389HIH · Kavram: Rafi ve ark. (hashFrag) homoloji sızıntısı · Etiketleme: FIRE (Vollger ve ark. 2024) ·
-Kod ve ön kayıt: yerel Git deposu, etiketler prereg-v1 → v1.0 · Tüm şekiller <code>scripts/09_analysis.py</code> ile yeniden üretilir.</footer>
+<footer>Veri: HPRC sürüm 2 epigenom (s3://hprc-epigenome), HPRC genom derlemeleri (s3://human-pangenomics), ENCODE ENCSR637XSC · Model: ChromBPNet (Pampari ve ark. 2024),
+kundajelab/encode-chrombpnet-ATAC-ENCSR637XSC-ENCSR389HIH · Kavram: Rafi ve ark. (hashFrag), homoloji sızıntısı · Etiketleme: FIRE (Vollger ve ark. 2024) ·
+Kod, ön kayıt ve inceleme kaydı: yerel Git deposu (docs/on-kayit.md, docs/sapmalar.md, docs/inceleme-bulgulari.md) · Tüm sayılar ve şekiller betiklerle yeniden üretilir.</footer>
+<script>
+window.addEventListener("load", function () {{
+  var f = document.querySelector("footer").getBoundingClientRect().top, bad = [];
+  document.querySelectorAll("main > div").forEach(function (c, ci) {{
+    var prev = 0;
+    c.querySelectorAll(":scope > section").forEach(function (s) {{
+      var r = s.getBoundingClientRect(), h = s.querySelector("h2").textContent.trim();
+      if (r.bottom > f - 2) bad.push("TASMA sutun " + (ci + 1) + ": " + h + " (" + Math.round(r.bottom - f) + " px)");
+      if (r.top < prev - 1) bad.push("CAKISMA sutun " + (ci + 1) + ": " + h);
+      if (s.scrollWidth > s.clientWidth + 2) bad.push("YATAY TASMA sutun " + (ci + 1) + ": " + h);
+      prev = r.bottom;
+    }});
+    var last = c.querySelector(":scope > section:last-child").getBoundingClientRect().bottom;
+    bad.push("bosluk" + (ci + 1) + "=" + Math.round(f - last));
+  }});
+  var d = document.createElement("div"); d.id = "fitcheck"; d.style.display = "none";
+  d.textContent = "FIT:" + bad.join(" | "); document.body.appendChild(d);
+}});
+</script>
 </body></html>"""
     os.makedirs("poster", exist_ok=True)
     open("poster/afis.html", "w", encoding="utf-8").write(html)
     edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
     subprocess.run([edge, "--headless", "--disable-gpu", "--no-pdf-header-footer",
                     "--print-to-pdf=" + os.path.abspath("poster/afis.pdf"), os.path.abspath("poster/afis.html")],
-                   capture_output=True, timeout=120)
-    print("poster/afis.pdf", os.path.getsize("poster/afis.pdf") if os.path.exists("poster/afis.pdf") else "YOK")
+                   capture_output=True, timeout=180)
+    dom = subprocess.run([edge, "--headless", "--disable-gpu", "--virtual-time-budget=5000", "--window-size=4494,3179",
+                          "--dump-dom", "file:///" + os.path.abspath("poster/afis.html").replace("\\", "/")],
+                         capture_output=True, timeout=180).stdout.decode("utf-8", "replace")
+    m = re.search(r'id="fitcheck"[^>]*>(FIT:[^<]*)', dom)
+    msg = m.group(1) if m else "calistirilamadi"
+    pdf = open("poster/afis.pdf", "rb").read() if os.path.exists("poster/afis.pdf") else b""
+    pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+    sys.stdout.buffer.write(("poster/afis.pdf sayfa=%d | yerlesim: %s\n" % (pages, msg)).encode("utf-8"))
 
 
 if __name__ == "__main__":
