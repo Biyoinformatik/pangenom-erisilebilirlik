@@ -192,6 +192,11 @@ def main():
                     "ölçüm kaynaklı mı olduğunu bilmiyoruz.")
     take_html = "".join(f"<li>{t}</li>" for t in take)
     dp = X["derinlik"]
+    qr_html = ""
+    if os.path.exists("poster/qr.svg"):
+        url = open("poster/qr.txt").read().strip().replace("https://", "") if os.path.exists("poster/qr.txt") else ""
+        qr_html = (f'<div class="qr"><img src="{b64("poster/qr.svg", "image/svg+xml")}">'
+                   f'<div><b>Kod, ön kayıt ve sonuçlar</b><br>{url}</div></div>')
 
     html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Afiş — pangenom erişilebilirlik</title>
 <style>
@@ -207,6 +212,8 @@ header .who {{ font-size: 8mm; margin-top: 3mm; }}
 .logos {{ display: flex; gap: 8mm; }}
 .logos div {{ background: #fff; border-radius: 50%; width: 58mm; height: 58mm; display: flex; align-items: center; justify-content: center; }}
 .logos img {{ width: 50mm; height: 50mm; object-fit: contain; }}
+.qr {{ display: flex; flex-direction: column; align-items: center; gap: 1.5mm; font-size: 4.6mm; line-height: 1.25; text-align: center; max-width: 76mm; }}
+.qr img {{ width: 41mm; height: 41mm; background: #fff; border-radius: 2mm; padding: 1mm; }}
 .badge {{ display: inline-block; background: #f2a600; color: #0b0b0b; font-weight: 700; padding: 1.2mm 4mm; border-radius: 2mm;
           font-size: 7mm; margin-left: 4mm; vertical-align: middle; }}
 main {{ display: grid; grid-template-columns: 1fr 1.08fr 1.1fr 1.1fr; gap: 10mm; padding: 8mm 24mm 0; }}
@@ -236,6 +243,7 @@ footer {{ position: absolute; bottom: 5mm; left: 24mm; right: 24mm; font-size: 4
 <span class="badge">{status}</span></div>
 <div class="who">Ada Günay Yıldız (Moleküler Biyoloji ve Genetik) · Serdar Ulaş Budak (Bilgisayar Mühendisliği) — Yıldız Teknik Üniversitesi</div>
 </div>
+{qr_html}
 <div class="logos"><div>{logo("poster/logo/ytu.svg", "image/svg+xml")}</div><div>{logo("poster/logo/biyogen.png", "image/png")}</div></div>
 </header>
 <main>
