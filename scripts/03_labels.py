@@ -22,12 +22,8 @@ _SIZES = {}
 
 def expected_size(url):
     """Kova listesindeki dosya boyutu (bozuk ya da yarim indirmeyi yakalamak icin)."""
-    if not _SIZES:
-        for line in open("data/bucket_listing.tsv", encoding="utf-8"):
-            k, _, n = line.rstrip("\n").partition("\t")
-            if k.startswith("samples/"):
-                _SIZES[k] = int(n)
-    return _SIZES.get(url.split(".amazonaws.com/")[1])
+    import dl                          # kilitli, tek kaynak (is parcacigi yarisi olmasin)
+    return dl.expected_size(url)
 
 
 def fetch(url, dest):

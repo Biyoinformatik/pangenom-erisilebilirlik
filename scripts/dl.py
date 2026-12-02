@@ -4,15 +4,17 @@ dosyanin kalan kismi N araliga bolunur ve paralel indirilir; kesintide her parca
 import os, subprocess, threading, time
 
 _SIZES = {}
+_SIZES_LOCK = threading.Lock()
 
 
 def expected_size(url):
     """Kova listesindeki dosya boyutu."""
-    if not _SIZES:
-        for line in open("data/bucket_listing.tsv", encoding="utf-8"):
-            k, _, n = line.rstrip("\n").partition("\t")
-            if k.startswith("samples/"):
-                _SIZES[k] = int(n)
+    with _SIZES_LOCK:                 # is parcaciklari yarim dolmus sozlugu gormesin
+        if not _SIZES:
+            for line in open("data/bucket_listing.tsv", encoding="utf-8"):
+                k, _, n = line.rstrip("\n").partition("\t")
+                if k.startswith("samples/"):
+                    _SIZES[k] = int(n)
     return _SIZES.get(url.split(".amazonaws.com/")[1])
 
 
