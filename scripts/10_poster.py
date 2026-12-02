@@ -201,7 +201,7 @@ footer {{ position: absolute; bottom: 6mm; left: 24mm; right: 24mm; font-size: 4
 <h1>Referansta eğitilmiş kromatin modelleri pangenomu görebiliyor mu?</h1>
 <div class="sub">GRCh38'de bulunmayan dizilerde ChromBPNet'in erişilebilirlik tahmini, tek molekül Fiber-seq ölçümüyle karşılaştırıldı
 <span class="badge">{status}</span></div>
-<div class="who">Serdar Ulaş Budak (Bilgisayar Mühendisliği) · Ada (Moleküler Biyoloji ve Genetik) — Yıldız Teknik Üniversitesi</div>
+<div class="who">Ada Günay Yıldız (Moleküler Biyoloji ve Genetik) · Serdar Ulaş Budak (Bilgisayar Mühendisliği) — Yıldız Teknik Üniversitesi</div>
 </div>
 <div class="logos"><div>{logo("poster/logo/ytu.svg", "image/svg+xml")}</div><div>{logo("poster/logo/biyogen.png", "image/png")}</div></div>
 </header>
