@@ -36,11 +36,9 @@ def run(job):
 def _once(s, h, out, local):
     try:
         if not os.path.exists(local + ".done"):   # kaldigi yerden devam eden indirme
-            import subprocess
-            r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "--speed-limit", "2000", "--speed-time", "120", "-o", local,
-                                BASE + f"{s}/hap{h}_vs_hg38.gz"])
-            if r.returncode != 0:
-                return "HATA curl %d" % r.returncode
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from dl import seg_download                 # parcali, cok baglantili indirme
+            seg_download(BASE + f"{s}/hap{h}_vs_hg38.gz", local, n=6)
             open(local + ".done", "w").close()
         src = open(local, "rb")
         n = 0

@@ -56,6 +56,11 @@ def _fetch(url, dest):
     size = lambda: os.path.getsize(dest) if os.path.exists(dest) else -1
     if os.path.exists(dest + ".ok") and want in (None, size()):
         return
+    if want is not None:                         # parcali, cok baglantili indirme (dl.py)
+        from dl import seg_download
+        seg_download(url, dest, n=4, lock=dest + ".lock")
+        open(dest + ".ok", "w").close()
+        return
     for _ in range(3000):   # uzun ag kesintilerine dayanir (~1 gun)
         if want is not None and size() > want:
             os.remove(dest)                      # beklenenden buyuk = bozuk; bastan indir
