@@ -26,18 +26,18 @@ def run(job):
         return out, "var"
     local = f"data/align/{s}.hap{h}_vs_hg38.gz"
     err = None
-    for attempt in range(30):  # ag koparsa dosyayi bastan dener
+    for attempt in range(3000):  # ag koparsa kaldigi yerden dener
         err = _once(s, h, out, local)
         if not isinstance(err, str):
             return out, err
-        time.sleep(20)
+        time.sleep(30)
     return out, err
 
 def _once(s, h, out, local):
     try:
         if not os.path.exists(local + ".done"):   # kaldigi yerden devam eden indirme
             import subprocess
-            r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "-o", local,
+            r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "--speed-limit", "2000", "--speed-time", "120", "-o", local,
                                 BASE + f"{s}/hap{h}_vs_hg38.gz"])
             if r.returncode != 0:
                 return "HATA curl %d" % r.returncode
@@ -62,7 +62,8 @@ def _once(s, h, out, local):
 if __name__ == "__main__":
     os.makedirs("data/blocks", exist_ok=True)
     lim = int(sys.argv[2]) if len(sys.argv) > 2 else None   # pilot: ilk N birey
-    jobs = [(s, h) for s in samples()[:lim] for h in (1, 2)]
+    only = sys.argv[3] if len(sys.argv) > 3 else None          # yalnizca bu birey
+    jobs = [(s, h) for s in samples()[:lim] for h in (1, 2) if only in (None, s)]
     with Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as p:
         for r in p.imap(run, jobs):
             print(*r, flush=True)

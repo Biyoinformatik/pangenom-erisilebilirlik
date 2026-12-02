@@ -20,12 +20,12 @@ FLANK = 5000          # derinlik tahmini icin komsuluk
 def fetch(url, dest):
     if os.path.exists(dest + ".ok"):
         return
-    for _ in range(40):
-        r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "-o", dest, url])
+    for _ in range(3000):   # uzun ag kesintilerine dayanir (~1 gun)
+        r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "--speed-limit", "2000", "--speed-time", "120", "-o", dest, url])
         if r.returncode == 0:
             open(dest + ".ok", "w").close()
             return
-        time.sleep(15)
+        time.sleep(30)
     raise RuntimeError("indirilemedi: " + url)
 
 
@@ -82,8 +82,9 @@ def run(sample):
     os.makedirs(d, exist_ok=True)
     files = {"fc": f"fiberseq.{tech}.all.fire.coverage.bw", "pa": f"fiberseq.{tech}.all.percent.accessible.bw",
              "rm1": "RepeatMasker.hap1.bb", "rm2": "RepeatMasker.hap2.bb"}
-    for k, fn in files.items():
-        fetch(EPI + f"{sample}/{fn}", f"{d}/{fn}")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as ex:      # bireyin kendi dosyalari: en cok 3 akis
+        list(ex.map(lambda fn: fetch(EPI + f"{sample}/{fn}", f"{d}/{fn}"), files.values()))
     fc = pybigtools.open(f"{d}/{files['fc']}"); pa = pybigtools.open(f"{d}/{files['pa']}")
     chroms = fc.chroms()
     rng = np.random.default_rng([SEED, int(sample.replace("HG", "").replace("NA", ""))])
