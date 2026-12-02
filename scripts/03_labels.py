@@ -17,12 +17,33 @@ CTRL_PER_INS = 3      # ekleme basina referans ici kontrol araligi
 FLANK = 5000          # derinlik tahmini icin komsuluk
 
 
+_SIZES = {}
+
+
+def expected_size(url):
+    """Kova listesindeki dosya boyutu (bozuk ya da yarim indirmeyi yakalamak icin)."""
+    if not _SIZES:
+        for line in open("data/bucket_listing.tsv", encoding="utf-8"):
+            k, _, n = line.rstrip("\n").partition("\t")
+            if k.startswith("samples/"):
+                _SIZES[k] = int(n)
+    return _SIZES.get(url.split(".amazonaws.com/")[1])
+
+
 def fetch(url, dest):
-    if os.path.exists(dest + ".ok"):
+    want = expected_size(url)
+    size = lambda: os.path.getsize(dest) if os.path.exists(dest) else -1
+    if os.path.exists(dest + ".ok") and want in (None, size()):
         return
     for _ in range(3000):   # uzun ag kesintilerine dayanir (~1 gun)
-        r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "--speed-limit", "2000", "--speed-time", "120", "-o", dest, url])
-        if r.returncode == 0:
+        if want is not None and size() > want:
+            os.remove(dest)                      # beklenenden buyuk = bozuk; bastan indir
+        if want is None or size() != want:
+            r = subprocess.run(["curl", "-s", "-f", "-C", "-", "--retry", "5", "--speed-limit", "2000",
+                                "--speed-time", "120", "-o", dest, url])
+            if want is None and r.returncode != 0:
+                time.sleep(30); continue
+        if want is None or size() == want:
             open(dest + ".ok", "w").close()
             return
         time.sleep(30)

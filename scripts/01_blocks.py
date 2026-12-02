@@ -57,6 +57,10 @@ def _once(s, h, out, local):
             except OSError: pass
         return n
     except Exception as e:  # ag kopmasi vb.; yeniden calistirilinca tamamlanir
+        if os.path.exists(local + ".done"):      # indirme "tamam" ama okunamadi: bozuk arsiv, bastan indir
+            for f in (local + ".done", local):
+                try: os.remove(f)
+                except OSError: pass
         return "HATA " + repr(e)[:200]
 
 if __name__ == "__main__":
