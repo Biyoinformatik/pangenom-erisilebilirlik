@@ -52,23 +52,28 @@ def one(r):
 
 if __name__ == "__main__":
     u = pd.read_csv("data/dataset/units.tsv", sep="\t")
-    done = {}
-    if os.path.exists("data/dataset/windows.fa"):
-        from seqs import read_fasta
-        done = read_fasta("data/dataset/windows.fa")
+    # kalici onbellek: anahtar = birey|contig|merkez (uid'ler her kosuda degisebilir)
+    from seqs import read_fasta
+    CACHE = "data/dataset/window_cache.fa"
+    cache = read_fasta(CACHE) if os.path.exists(CACHE) else {}
+    key = {r.uid: f"{r.sample}|{r.contig}|{r.center}" for r in u.itertuples()}
+    done = {uid: cache[k] for uid, k in key.items() if k in cache}
     todo = u[~u.uid.isin(done)]
-    print(len(u), "birim;", len(done), "hazir;", len(todo), "cekilecek", flush=True)
+    print(len(u), "birim;", len(done), "onbellekte;", len(todo), "cekilecek", flush=True)
     dropped = []
-    with ThreadPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 12) as ex, \
-            open("data/dataset/windows.fa", "a") as fo:
+    with ThreadPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 12) as ex, open(CACHE, "a") as fc:
         for i, (uid, s, why) in enumerate(ex.map(one, todo.itertuples())):
             if s is None:
                 dropped.append((uid, why))
             else:
-                fo.write(f">{uid}\n{s}\n")
+                fc.write(f">{key[uid]}\n{s}\n")
                 done[uid] = s
             if (i + 1) % 500 == 0:
                 print(i + 1, "/", len(todo), "atilan", len(dropped), flush=True)
+    with open("data/dataset/windows.fa", "w") as fo:
+        for uid in u.uid:
+            if uid in done:
+                fo.write(f">{uid}\n{done[uid]}\n")
     pd.DataFrame(dropped, columns=["uid", "neden"]).to_csv("data/dataset/windows_dropped.tsv", sep="\t", index=False)
     nq = 0
     with open("data/dataset/queries.fa", "w") as fq:
