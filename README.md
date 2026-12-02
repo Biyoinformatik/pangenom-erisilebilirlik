@@ -75,3 +75,9 @@ Ayrıca gerekir: GRCh38 birincil montajı ve BLAST veritabanı (`data/ref/`), Ch
 - Homoloji sızıntısı kavramı: Rafi ve ark., hashFrag (bioRxiv 10.1101/2025.01.22.634321)
 
 Afişteki kurum ve kulüp logoları ilgili kurumlara aittir; yalnızca afişte kullanılmak üzere eklenmiştir.
+
+## Lisans
+
+- **Kod** (`scripts/`): [MIT](LICENSE)
+- **Belgeler, afiş, şekiller ve sonuçlar:** [CC BY 4.0](LICENSE-CONTENT.md)
+- Logolar ile üçüncü taraf veri ve modeller kapsam dışıdır; ayrıntı `LICENSE-CONTENT.md` dosyasında.
