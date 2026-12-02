@@ -9,7 +9,7 @@ Kaynak göstererek kopyalayabilir, paylaşabilir ve uyarlayabilirsiniz. Lisansı
 <https://creativecommons.org/licenses/by/4.0/legalcode.tr> · özet: <https://creativecommons.org/licenses/by/4.0/deed.tr>
 
 Önerilen atıf: Yıldız AG, Budak SU. *Referans genomla eğitilen kromatin modelleri pangenomu görebiliyor mu?*
-Ara analiz ve afiş, 2026. <https://github.com/ulasbudak/pangenom-erisilebilirlik>
+Ara analiz ve afiş, 2026. <https://github.com/Biyoinformatik/pangenom-erisilebilirlik>
 
 ## Kapsam dışı
 

@@ -10,7 +10,7 @@ Fiber-seq ölçümüyle karşılaştırıyor.
 > **Durum: ara analiz (4 birey).** Ön kayda göre bağlayıcı analiz 10 bireyle yapılacaktır. Buradaki sonuçlar
 > betimleyicidir; danışman onayından ve dış değerlendirmeden geçmemiştir.
 
-- **Afiş (A0):** [`poster/afis-v1.0.2.pdf`](poster/afis-v1.0.2.pdf)
+- **Afiş (A0):** [`poster/afis-v1.0.3.pdf`](poster/afis-v1.0.3.pdf)
 - **Sunum rehberi:** [`poster/sunum-rehberi.pdf`](poster/sunum-rehberi.pdf)
 - **Ön kayıt:** [`docs/on-kayit.md`](docs/on-kayit.md) (etiket `prereg-v1`, hiçbir model skoru üretilmeden önce)
 - **Sapma günlüğü:** [`docs/sapmalar.md`](docs/sapmalar.md) · **İç inceleme:** [`docs/inceleme-bulgulari.md`](docs/inceleme-bulgulari.md) · **Rakip taraması:** [`docs/kapilma-log.md`](docs/kapilma-log.md)

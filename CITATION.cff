@@ -11,8 +11,8 @@ authors:
     given-names: "Serdar Ulaş"
     affiliation: "Yıldız Teknik Üniversitesi, Bilgisayar Mühendisliği"
     alias: ulasbudak
-repository-code: "https://github.com/ulasbudak/pangenom-erisilebilirlik"
-url: "https://github.com/ulasbudak/pangenom-erisilebilirlik"
+repository-code: "https://github.com/Biyoinformatik/pangenom-erisilebilirlik"
+url: "https://github.com/Biyoinformatik/pangenom-erisilebilirlik"
 abstract: >-
   GRCh38 ile eğitilmiş ChromBPNet modelinin, HPRC sürüm 2 haplotip derlemelerindeki referans dışı
   eklemelerde kromatin erişilebilirliği tahmini, aynı bireylerin Fiber-seq ölçümüyle karşılaştırılır.
