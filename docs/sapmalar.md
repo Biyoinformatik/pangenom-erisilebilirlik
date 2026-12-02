@@ -7,3 +7,6 @@
 | 2026-12-02 12:55 | Kod hatasi duzeltildi: zincirlenmis HSP ozdesligi 1,0 ile sinirlandi (20 bp'ye kadar sorgu cakismasi cift sayiliyordu). |
 | 2026-12-02 12:53 | Ag hizi 0,6-2 MB/s: blok indirmeleri gecici bekletildi; ara analiz icin 3 bireyin izlerine oncelik verildi. Birey listesi degismedi. |
 | 2026-12-02 13:05 | Kullanici karari: afis daha cok veriyle uretilecek. Ara analiz (4 birey) YAPILMAYACAK; analiz 10 bireyin tamami indiginde bir kez calistirilir (scripts/run_main.sh). Blok indirmeleri yeniden paralel acildi. |
+| 2026-12-02 14:57 | Kullanici karari: veri inerken eldeki bireylerle artimli calisilacak. Her yeni bireyde hat yeniden kosulur (results/ara-Nbirey/); bunlar betimleyici ara sonuclardir. H1b nin baglayici sonucu, afise gecilen son veri kumesinde bir kez raporlanir; ara sonuclara bakilarak kural, esik ya da birey listesi degistirilmez. |
+| 2026-12-02 15:05 | Kesifsel ek (on kayitta yok): JASPAR motif taramasi (scripts/11_motifs.py). Afiste "kesifsel" olarak ayri gosterilir; birincil ve ikincil on kayitli sonuclari degistirmez. |
+| 2026-12-02 15:06 | Rakip/literatur taramasi yapildi (docs/kapilma-log.md, ajan ozeti): tam ortusen calisma bulunmadi; en yakinlar FiberTron (pangenom/ekleme degerlendirmesi yok), hashFrag v2 (referans ici ezber), Zhang ve ark. 2026 (400 ekleme, RNA ciktisi, olcumle dogrulama yok). K2-rakip karari insanlarda. |
